@@ -27,6 +27,7 @@ function parse(){
   var h=location.hash||'',m,o={view:'home',d:null,h:null};
   if(m=/^#h(\d+)$/.exec(h)){o.view='resolve';o.h=m[1];return o}
   if(h.indexOf('#/')!==0)return o;
+  if(h.indexOf('#/coach')===0){o.view='coach';return o}
   var q={};h.slice(2).split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)q[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
   if(q.h&&!q.d){o.view='resolve';o.h=q.h;return o}
   if(q.d){o.view='search';o.d=q.d}
@@ -81,6 +82,7 @@ function renderHome(){
       '<div class="dt2">'+d.hands+' 手・WPT 明顯錯 '+d.lacking+'・求解器抓到 '+errs+' 個錯</div></a>'+
       '<label class="ck" title="勾選後可一次看多天"><input type="checkbox" data-ck="'+d.id+'" aria-label="選取 '+esc(d.label)+'"></label></div>'}).join('');
   app.innerHTML='<h1>小狗撲克復盤</h1><p class="mute" style="margin:0">WPT Global 現金桌實戰，每一手都用求解器對照。先選要覆盤哪一天。</p>'+
+    '<a class="coachbtn" href="#/coach"><b>教練</b><span>整體思路、你的漏洞、有沒有進步、下一場練什麼</span><i>→</i></a>'+
     '<section><h2>選日期</h2><p class="mute sm">點一天直接進去；想一次看好幾天，勾右邊的框，再按下面的按鈕。</p><div class="dlist">'+cards+'</div></section>'+
     '<a class="btn" href="'+hashFor('all')+'">看全部日期（'+DAYS.length+' 天・'+tot.h+' 手）</a>'+
     '<div class="pickbar" id="pickbar" hidden><a class="btn" id="pickgo" href="#">看選的日期</a><button type="button" class="btn ghost" id="evgo">看線圖</button></div>'+
@@ -307,13 +309,97 @@ function renderSearch(){
     '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）</p></div>'+
     asksHTML(ids)+
     errsHTML(ids)+
-    '<section id="coach"><h2>教練總評</h2><div class="noconv">'+coachHTML(ids)+'</div></section>'+
+    '<section id="coach"><h2>教練總評</h2><p class="sm" style="margin:0 0 8px"><a href="#/coach">看跨場次的教練頁（漏洞排行、有沒有進步、牌面大方向）→</a></p><div class="noconv">'+coachHTML(ids)+'</div></section>'+
     '<section id="tbsec">'+tableHTML()+'</section>'+
     '<section id="list"><h2>手牌</h2>'+filterHTML()+'</section>'+
     '<section id="info"><details class="fold" id="infodet"'+(infoOpen?' open':'')+'><summary>說明與統計</summary><div id="infobox"></div></details></section>';
   syncFilter();renderRows();PPH.conv(app);
   loadTbl().then(function(){drawTable();PPH.conv($('tbsec'))},function(){var s=$('tsum');if(s)s.textContent='牌桌資料載入失敗'});
   if(infoOpen)drawInfo()}
+
+/* ---------- 教練頁（#/coach）：跨場次的漏洞、進步、牌面大方向、先答再看。資料在 coach.json（coach_build.py 算的） ---------- */
+var COACH=null;
+function loadCoach(){return COACH?Promise.resolve():jget('coach.json').then(function(d){COACH=d})}
+function hlink(n,s,txt){return'<a href="#/d='+s+'&h='+n+'">'+(txt||('#'+n))+'</a>'}
+function vtag(v){return'<span class="vt '+v.v+'">'+esc(v.t)+'</span>'}
+function pc(x){return x==null?'—':x+'%'}
+function coachTrend(C){
+  var T=C.trend.slice(-8),mx=Math.max.apply(null,T.map(function(t){return t.err100||0}).concat([1]));
+  var bars=T.map(function(t){var few=t.base<C.rules.min_base,h=Math.round(100*(t.err100||0)/mx);
+    return'<div class="tcol'+(few?' few':'')+'"><div class="tv">'+(t.err100==null?'—':t.err100)+'</div><div class="tb"><i style="height:'+Math.max(h,2)+'%"></i></div><div class="tl">'+esc(t.label)+'</div><div class="tn">'+t.err+'／'+t.base+'</div><div class="tn">'+usd(t.loss_all,false)+'</div></div>'}).join('');
+  var head='<tr><th>型態</th>'+T.map(function(t){return'<th>'+esc(t.label)+'</th>'}).join('')+'<th>最新一場對比之前</th></tr>';
+  var rows=C.kinds.map(function(k){return'<tr><td>'+esc(k.name)+'</td>'+T.map(function(t){var c=t.k[k.k]||0;return'<td class="num">'+(c||'·')+'</td>'}).join('')+'<td>'+vtag(C.verdict.k[k.k])+'</td></tr>'}).join('');
+  var pv=C.verdict.prev,last=C.trend[C.trend.length-1];
+  return'<section id="c-trend"><h2>進步趨勢</h2>'+
+    '<p class="mute sm">每一格是一場。上面的數字＝每 100 個可信的決定點，求解器抓到幾個落差（越低越好）；下面是「落差數／決定點數」和期望值差合計。灰色斜線＝這場決定點不到 '+C.rules.min_base+' 個，數字會晃。</p>'+
+    '<div class="tbars">'+bars+'</div>'+
+    '<p class="cv">整體判定：'+vtag(C.verdict.all)+'　'+esc(last.label)+' 是每 100 個 '+last.err100+' 個，之前 '+(C.trend.length-1)+' 場合計 '+(pv.err100==null?'—':pv.err100)+' 個（'+pv.err+'／'+pv.base+'）。</p>'+
+    '<div class="scroll"><table class="ctab">'+head+rows+'</table></div>'+
+    '<p class="mute sm">判定規則：兩邊都要有 '+C.rules.min_base+' 個以上決定點、合計至少 '+C.rules.min_events+' 個落差才下判斷，否則寫「樣本不夠」；差別沒大到排除運氣就寫「看不出差別」。只算兩人底池、範圍不是硬估、求解器沒標不可靠的決定點；三人以上與估計範圍另外有 '+C.trend.reduce(function(a,t){return a+t.dir_n},0)+' 個落差只看方向，不算在這裡。</p></section>'}
+function coachLeaks(C){
+  var cards=C.leaks.map(function(L,i){
+    var ex=L.ex.map(function(x){return'<li>'+hlink(x.n,x.s)+' '+esc(x.st)+'：你'+esc(x.did)+' → 求解器偏好'+esc(x.best)+'　<span class="num">−'+usd(x.l,false)+'</span>'+(x.vt==='lp'?' <span class="vt same">對手鬆被動</span>':'')+'</li>'}).join('');
+    var lp=L.lp&&L.lp.n?'<p class="lpnote">其中 <b>'+L.lp.n+'</b> 個（'+usd(L.lp.loss,false)+'）是對鬆被動的對手。這種人詐唬少、下大注多半真的有牌，這個級別對他們多棄可能是對的，<b>這幾個不一定要改</b>。'+(L.lp.unk?'另外 '+L.lp.unk+' 個對手資料太少，分不出類型。':'')+'</p>':'';
+    return'<div class="lcard"><div class="l1"><span class="rk">'+(i+1)+'</span><b>'+esc(L.name)+'</b><span class="num ll">−'+usd(L.loss,false)+'</span></div>'+
+      '<div class="l2">'+L.n+' 個（明顯錯 '+L.big+' 個），出現在 '+L.days+' 場，每 100 個決定點 '+L.per100+' 個</div>'+lp+'<ul class="lex">'+ex+'</ul></div>'}).join('');
+  var dir=C.dir_only.length?'<p class="mute sm">只看方向的（三人以上底池或範圍是硬估的，不排名）：'+C.dir_only.map(function(d){return esc(d.name)+' '+d.n+' 個 '+usd(d.loss,false)}).join('、')+'。</p>':'';
+  return'<section id="c-leaks"><h2>你的漏洞排行</h2><p class="mute sm">全部 '+C.trend.length+' 場合計、'+C.base_all+' 個可信的決定點，照期望值差合計排。例子點了直接看牌桌重播。</p>'+cards+dir+'</section>'}
+function brow(c){
+  var tag=c.few?'<span class="vt na">樣本少</span>':(c.clear?'<span class="vt '+(c.gap<0?'worse':'worse')+'">'+(c.gap<0?'你下得比較少':'你下得比較多')+'</span>':'<span class="vt same">差距在運氣範圍內</span>');
+  return'<div class="brow'+(c.few?' few':'')+'"><div class="b1"><b>'+esc(c.name)+'</b><span class="bn">'+c.n+' 個局面</span>'+tag+'</div>'+
+    '<div class="b2">求解器整個範圍：下注 <b>'+pc(c.rng)+'</b>'+(c.rsz!=null?'，平均尺寸底池的 '+c.rsz+'%':'')+'</div>'+
+    '<div class="bb"><span class="bl">求解器拿你的牌</span><span class="bt"><i class="s" style="width:'+(c.hand||0)+'%"></i></span><span class="bv">'+pc(c.hand)+'</span></div>'+
+    '<div class="bb"><span class="bl">你實際</span><span class="bt"><i class="h" style="width:'+(c.hero||0)+'%"></i></span><span class="bv">'+pc(c.hero)+(c.hsz!=null?'<small>・尺寸 '+c.hsz+'%</small>':'')+'</span></div></div>'}
+function coachBoard(C){
+  var B=C.board,roles=['你是進攻方','你是跟注方'];
+  var top=B.top?'<p class="cv">差距最大的一格：<b>'+esc((B.top.role||'')+'・'+B.top.name)+'</b>（'+B.top.n+' 個局面）。求解器拿你的牌會下注 '+B.top.hand+'%，你下了 '+B.top.hero+'%。</p>':'<p class="cv">目前沒有哪一格的差距大到可以排除運氣。</p>';
+  var out=roles.map(function(r){
+    var st=B.streets.filter(function(c){return c.role===r}).map(function(c){var d={};for(var k in c)d[k]=c[k];d.name=c.st+'（全部牌面）';return brow(d)}).join('');
+    var roll=B.roll.filter(function(c){return c.role===r}).map(brow).join('');
+    var fl=B.flop.filter(function(c){return c.role===r}).map(brow).join('');
+    return'<h3 class="bh">'+r+(r==='你是進攻方'?'（翻前最後加注的是你）':'（翻前是你跟注）')+'</h3>'+st+
+      '<details class="fold bd2"><summary>翻牌：乾、濕、有對子</summary>'+roll+'</details>'+
+      '<details class="fold bd2"><summary>翻牌：細分牌面類型</summary>'+fl+'</details>'}).join('');
+  return'<section id="c-board"><h2>牌面大方向（你 vs 求解器）</h2>'+
+    '<p class="mute sm">'+B.points+' 個「輪到你、可以選下注或過牌」的局面（'+B.sessions.length+' 場有這份資料）。「求解器整個範圍」是這種牌面的大方向；比較你有沒有照做，要看「求解器拿你實際那幾手牌會下注幾成」對比「你實際下注幾成」。少於 '+C.rules.min_cell+' 個局面標樣本少。轉牌、河牌目前只分進攻方／跟注方，沒有細分牌面。</p>'+top+out+'</section>'}
+function coachQuiz(C){
+  if(!C.quiz.length)return'<section id="c-quiz"><h2>先答再看</h2><p class="mute">這場沒有可以出題的手。</p></section>';
+  var qs=C.quiz.map(function(q,i){
+    var bd='';for(var j=0;j+1<q.board.length;j+=2)bd+='<span class="cd '+q.board[j+1]+'">'+q.board[j]+SY[q.board[j+1]]+'</span>';
+    var line=q.steps.map(function(s){return s.card?'<span class="qc">發 <span class="cd '+s.card[1]+'">'+s.card[0]+SY[s.card[1]]+'</span></span>':'<span class="qs">'+(s.me?'你':'對手')+esc(s.a)+'</span>'}).join('<span class="qa">→</span>');
+    var A=q.ans,rows=q.acts.map(function(a,k){return'<tr><td>'+esc(a)+'</td><td class="num">'+A.rng[k]+'%</td><td class="num">'+A.hand[k]+'%</td><td class="num">'+(A.gap[k]<0.005?'最佳':'−'+usd(A.gap[k],false))+'</td></tr>'}).join('');
+    return'<div class="qcard"><div class="q1"><b>第 '+(i+1)+' 題</b><span class="bn">'+esc(POSN[q.pos]||q.pos)+'・'+esc(q.side)+'</span></div>'+
+      '<div class="q2">你的牌 <span class="ecards">'+cardsHTML(q.cards)+'</span>　'+esc(q.st)+' '+bd+'</div>'+
+      '<div class="q3">翻前：'+esc(q.role||'—')+'　底池 '+usd(q.pot,false)+'</div>'+
+      '<div class="q3">對手類型：'+esc(q.vt)+'</div>'+
+      (line?'<div class="qline">'+line+'</div>':'<div class="q3">翻牌你先動。</div>')+
+      '<div class="qopt">輪到你，可以選：'+q.acts.map(function(a){return'<span>'+esc(a)+'</span>'}).join('')+'</div>'+
+      '<p class="qhint">先講出你的選擇和理由，再打開答案。</p>'+
+      '<details class="qans"><summary>看答案</summary><div class="scroll"><table class="ctab"><tr><th>選項</th><th>求解器整個範圍</th><th>拿你這手牌</th><th>比最佳少</th></tr>'+rows+'</table></div>'+
+      '<p>你當時：<b>'+esc(A.did)+'</b>。'+(A.same?'跟求解器差不到 $0.05，算一樣。':'求解器偏好 <b>'+esc(A.best)+'</b>，期望值差 '+usd(A.loss,false)+'。')+'　'+hlink(q.n,q.s,'看這手的牌桌重播 #'+q.n)+'</p></details></div>'}).join('');
+  return'<section id="c-quiz"><h2>先答再看</h2><p class="mute sm">從 '+esc(C.latest.label)+' 你自己的手出題，優先挑你截圖的疑惑手。題目只給局面，答案要點開才有。裡面有打對的也有打錯的。</p>'+qs+'</section>'}
+function renderCoach(){
+  var C=COACH;document.title='小狗撲克復盤｜教練';$('back').hidden=false;
+  jump.innerHTML=[['c-follow','上次'],['c-trend','趨勢'],['c-leaks','漏洞'],['c-board','牌面'],['c-focus','重點'],['c-quiz','考我']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
+  var f=C.follow,fo=C.focus;
+  var follow=f?'<div class="lcard"><div class="l1"><b>'+esc(f.label)+'</b>'+vtag(f.verdict)+'</div>'+
+      '<div class="l2">'+esc(f.from_label)+' 以前：每 100 個決定點 '+f.before.per100+' 個（'+f.before.n+'／'+f.before.base+'）</div>'+
+      '<div class="l2">'+esc(C.latest.label)+' 這場：每 100 個決定點 <b>'+f.now.per100+'</b> 個（'+f.now.n+'／'+f.now.base+'），期望值差 '+usd(f.now.loss,false)+'</div>'+
+      (f.backfilled?'<p class="lpnote">這個重點是 '+esc(f.created)+' 才回頭算出來的，打 '+esc(C.latest.label)+' 那場時你還不知道，所以這次只能當對照，不算「有沒有照著改」。</p>':'')+'</div>'
+    :'<p class="mute">還沒有上一場的重點可以比。</p>';
+  var focus=fo?'<div class="lcard fo"><div class="l1"><b>'+esc(fo.label)+'</b></div><p class="fdo">'+esc(fo.do)+'。</p>'+
+      '<div class="l2">為什麼選這個：到 '+esc(C.latest.label)+' 為止它累計 '+fo.cum_n+' 個、期望值差 '+usd(fo.cum_loss,false)+'，是最花錢的型態（每 100 個決定點 '+fo.cum_per100+' 個）。</div>'+
+      (fo.kind==='棄太緊'?'<div class="l2">例外：對鬆被動的對手下大注，多棄可能是對的（見漏洞排行）。要練的是對一般對手、中小尺寸下注時別太快棄。</div>':'')+
+      (C.board.top?'<div class="l2">順便留意：'+esc((C.board.top.role||'')+'・'+C.board.top.name)+'，求解器拿你的牌下注 '+C.board.top.hand+'%，你下了 '+C.board.top.hero+'%。</div>':'')+
+      '<div class="l2 mute">下一場建置時會自動回頭算這一項有沒有變。</div></div>':'<p class="mute">資料還不夠選重點。</p>';
+  app.innerHTML='<div><h1>教練</h1><p class="mute sm" style="margin:0">跨場次看整體，不看單手。'+C.trend.length+' 場、'+C.base_all+' 個可信的決定點。更新：'+esc(C.updated)+'。數字全部從牌譜與求解資料算的。</p></div>'+
+    '<section id="c-one"><h2>這場一句話</h2><p class="one">'+esc(C.latest.one)+'</p><ul class="think">'+C.think.map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul>'+
+    '<p><a href="'+hashFor(C.latest.id)+'">看 '+esc(C.latest.label)+' 的逐手內容（疑惑的手、打錯的手）→</a></p></section>'+
+    '<section id="c-follow"><h2>上次的重點有沒有改</h2>'+follow+'</section>'+
+    coachTrend(C)+coachLeaks(C)+coachBoard(C)+
+    '<section id="c-focus"><h2>下一場只練一件事</h2>'+focus+'</section>'+
+    coachQuiz(C);
+  PPH.conv(app)}
 
 /* ---------- 主流程 ---------- */
 function route(force){
@@ -324,6 +410,9 @@ function route(force){
       var h=byNo[o.h];
       if(!h){history.replaceState(null,'',base()+'#/');return route(true)}
       history.replaceState(null,'',base()+hashFor(h.s));o={view:'search',d:h.s,h:o.h,shared:true}}
+    if(o.view==='coach'){
+      if(!force&&curKey==='coach')return;curKey='coach';R={view:'coach',dstr:'all',d:[],h:null};PPH.close();
+      return loadCoach().then(function(){renderCoach();window.scrollTo(0,0)},function(){app.innerHTML='<p class="mute">教練資料還沒產生，請稍後再試。<a href="#/">回首頁</a></p>';$('back').hidden=false;jump.innerHTML=''})}
     if(o.view==='home'){
       var k='home';if(!force&&k===curKey)return;curKey=k;R={view:'home',dstr:'all',d:[],h:null};
       PPH.close();renderHome();window.scrollTo(0,0);return}
