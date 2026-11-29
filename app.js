@@ -281,17 +281,31 @@ function errsHTML(ids){
         '<span class="e2">'+(STZ[e.st]||e.st)+'：你'+actZ(e.did)+' → 求解器偏好'+actZ(e.best)+'</span>'+
         '<span class="e3"><span class="etag '+e.lv+'">'+(e.lv==='big'?'明顯錯':'提示')+'</span>'+esc(e.k)+(e.rb==='穩'?'・緊鬆對手都一樣':'・看對手')+'</span></a>'}).join('')+'</div></section>'}
 
+/* ---------- 疑惑的手（Ian 打牌時截圖點名的，放最前面） ---------- */
+function asksHTML(ids){
+  var as=(DATA.asks||[]).filter(function(a){return ids.indexOf(a.s)>=0});
+  if(!as.length)return'';
+  var LV={big:'明顯錯',small:'提示',ok:'差不多',opt:'可以詐唬',na:'數字不可靠',none:'沒有翻後'};
+  return'<section id="asks"><h2>疑惑的手（'+as.length+'）</h2><p class="mute sm">你打牌時截圖點名的手，期望值差大的排前面。每手列的是差最多的那一步。點一手直接看牌桌重播。</p><div class="elist">'+
+    as.map(function(a){var h=byNo[a.n]||{},lv=a.lv,
+      l2=lv==='none'?'翻前就結束，沒有翻後可以解':(a.l<0.05?'每一步跟求解器差不到 $0.05':(STZ[a.st]||a.st)+'：你'+actZ(a.did)+' → 求解器偏好'+actZ(a.best)),
+      l3=lv==='none'?'':(lv==='ok'||a.l<0.05?'':esc(a.k||'')+'・')+(a.mw?'三人以上底池，只解緊範圍':(a.rb==='穩'?'緊鬆對手都一樣':a.rb?'看對手':''));
+      return'<a class="erow" href="'+PPH.url(a.n)+'" data-h="'+a.n+'"><span class="e1"><b>#'+a.n+'</b> '+esc(POSN[h.p]||h.p||'')+' <span class="ecards">'+cardsHTML(h.c||'')+'</span>'+(a.l>=0.05?'<span class="eloss '+lv+'">−'+usd(a.l,false)+'</span>':'')+'</span>'+
+        '<span class="e2">'+l2+'</span>'+
+        '<span class="e3"><span class="etag '+lv+'">'+LV[lv]+'</span>'+l3+(a.t?'　截圖 '+esc(a.t):'')+'</span></a>'}).join('')+'</div></section>'}
+
 /* ---------- 搜尋頁 ---------- */
 function renderSearch(){
   var ids=sel(),ds=DAYS.filter(function(d){return ids.indexOf(d.id)>=0});
   document.title='小狗撲克復盤｜'+ds.map(function(d){return d.label}).join('、');
   $('back').hidden=false;
-  jump.innerHTML=[['errs','打錯'],['coach','總評'],['tbsec','牌桌'],['list','手牌'],['info','說明']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
+  jump.innerHTML=((DATA.asks||[]).some(function(a){return ids.indexOf(a.s)>=0})?[['asks','疑惑']]:[]).concat([['errs','打錯'],['coach','總評'],['tbsec','牌桌'],['list','手牌'],['info','說明']]).map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
   var allSel=ids.length===DAYS.length;
   var chips='<button type="button" class="chip" data-day="all" aria-pressed="'+allSel+'">全部</button>'+DAYS.map(function(d){return'<button type="button" class="chip" data-day="'+d.id+'" aria-pressed="'+(!allSel&&ids.indexOf(d.id)>=0)+'">'+esc(d.label)+'</button>'}).join('');
   var tot=ds.reduce(function(a,d){return{h:a.h+d.hands,n:a.n+d.net}},{h:0,n:0});
   app.innerHTML='<div><h1>小狗撲克復盤</h1><div class="dchips" role="group" aria-label="選日期" style="margin-top:8px">'+chips+'</div>'+
     '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）</p></div>'+
+    asksHTML(ids)+
     errsHTML(ids)+
     '<section id="coach"><h2>教練總評</h2><div class="noconv">'+coachHTML(ids)+'</div></section>'+
     '<section id="tbsec">'+tableHTML()+'</section>'+

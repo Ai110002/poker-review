@@ -333,3 +333,5 @@ a.hr .go{grid-area:go;color:var(--mute)}
 .erow .e3{display:block;margin-top:2px;font-size:13px;color:var(--mute,#777)}
 .etag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:6px;color:#fff}
 .etag.big{background:#c0392b}.etag.small{background:#b7791f}
+.etag.ok{background:#2e7d5b}.etag.opt{background:#3b6ea5}.etag.na,.etag.none{background:#888}.erow .eloss.ok,.erow .eloss.opt,.erow .eloss.na{color:var(--mute,#777)}
+.erow .eloss.opt{border:0;padding:0;background:none;box-shadow:none}
