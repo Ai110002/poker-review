@@ -1,8 +1,8 @@
 (function(){
   var dlg=document.getElementById('hv'),box=document.getElementById('hvbody'),cnt=document.getElementById('hvcnt');
   var prev=document.getElementById('hvprev'),next=document.getElementById('hvnext');
-  var cur=-1,unit='usd',BB=0.05;
-  try{if(localStorage.getItem('unit')==='bb')unit='bb'}catch(_){}
+  var cur=-1,unit='bb',BB=0.05;   // 2026-11-29 Ian：「統一用bb數溝通」→ 預設顯示 BB，手動切成 $ 才記住
+  try{if(localStorage.getItem('unit')==='usd')unit='usd'}catch(_){}
   function conv(root){
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];
     while(n=w.nextNode()){if(n.parentNode&&(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||(n.parentNode.closest&&n.parentNode.closest('.noconv'))))continue;list.push(n)}
