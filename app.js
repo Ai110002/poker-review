@@ -82,7 +82,7 @@ function renderHome(){
       '<div class="dt2">'+d.hands+' 手・WPT 明顯錯 '+d.lacking+'・求解器抓到 '+errs+' 個錯</div></a>'+
       '<label class="ck" title="勾選後可一次看多天"><input type="checkbox" data-ck="'+d.id+'" aria-label="選取 '+esc(d.label)+'"></label></div>'}).join('');
   app.innerHTML='<h1>小狗撲克復盤</h1><p class="mute" style="margin:0">WPT Global 現金桌實戰，每一手都用求解器對照。先選要覆盤哪一天。</p>'+
-    '<a class="coachbtn" href="#/coach"><b>教練</b><span>整體思路、你的漏洞、有沒有進步、下一場練什麼</span><i>→</i></a>'+
+    '<a class="coachbtn" href="#/coach"><b>教練</b><span>你的數據 vs 求解器、漏洞、有沒有進步</span><i>→</i></a>'+
     '<section><h2>選日期</h2><p class="mute sm">點一天直接進去；想一次看好幾天，勾右邊的框，再按下面的按鈕。</p><div class="dlist">'+cards+'</div></section>'+
     '<a class="btn" href="'+hashFor('all')+'">看全部日期（'+DAYS.length+' 天・'+tot.h+' 手）</a>'+
     '<div class="pickbar" id="pickbar" hidden><a class="btn" id="pickgo" href="#">看選的日期</a><button type="button" class="btn ghost" id="evgo">看線圖</button></div>'+
@@ -309,7 +309,7 @@ function renderSearch(){
     '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）</p></div>'+
     asksHTML(ids)+
     errsHTML(ids)+
-    '<section id="coach"><h2>教練總評</h2><p class="sm" style="margin:0 0 8px"><a href="#/coach">看跨場次的教練頁（漏洞排行、有沒有進步、牌面大方向）→</a></p><div class="noconv">'+coachHTML(ids)+'</div></section>'+
+    '<section id="coach"><h2>教練總評</h2><p class="sm" style="margin:0 0 8px"><a href="#/coach">看教練頁（你的數據 vs 求解器、漏洞、有沒有進步）→</a></p><div class="noconv">'+coachHTML(ids)+'</div></section>'+
     '<section id="tbsec">'+tableHTML()+'</section>'+
     '<section id="list"><h2>手牌</h2>'+filterHTML()+'</section>'+
     '<section id="info"><details class="fold" id="infodet"'+(infoOpen?' open':'')+'><summary>說明與統計</summary><div id="infobox"></div></details></section>';
@@ -317,112 +317,119 @@ function renderSearch(){
   loadTbl().then(function(){drawTable();PPH.conv($('tbsec'))},function(){var s=$('tsum');if(s)s.textContent='牌桌資料載入失敗'});
   if(infoOpen)drawInfo()}
 
-/* ---------- 教練頁（#/coach）：跨場次的漏洞、進步、牌面大方向、先答再看。資料在 coach.json（coach_build.py 算的） ---------- */
+/* ---------- 教練頁（#/coach）。資料在 coach.json（coach_build.py 算的）。2026-11-29 第三輪：改成牌手看數據的方式（HUD 數字、一行例子、三句話） ---------- */
 var COACH=null;
 function loadCoach(){return COACH?Promise.resolve():jget('coach.json').then(function(d){COACH=d})}
 function hlink(n,s,txt){return'<a href="#/d='+s+'&h='+n+'">'+(txt||('#'+n))+'</a>'}
 function vtag(v){return'<span class="vt '+v.v+'">'+esc(v.t)+'</span>'}
 function pc(x){return x==null?'—':x+'%'}
 function est(x,neg){return x<0.05?'差不多':(neg?'−':'約 ')+'$'+x.toFixed(1)}   // 求解器的差距只當估計：到角、小於 $0.05 不寫金額
+function bdHTML(b){var o='';for(var j=0;j+1<(b||'').length;j+=2)o+='<span class="cd '+b[j+1]+'">'+b[j]+SY[b[j+1]]+'</span>';return o}
+/* 一行例子：#1549 BTN A♥K♣ 3B 底池，翻牌 2♠4♠8♣，EP2 過牌 → 你下 75% */
+function exLine(x,tail){
+  if(!x||!x.pos)return'';
+  return'<a class="exl" href="#/d='+x.s+'&h='+x.n+'"><b>#'+x.n+'</b> '+esc(POSN[x.pos]||x.pos)+' <span class="ecards">'+cardsHTML(x.cards||'')+'</span> '+esc(x.pt||'')+'，'+esc(x.st)+' '+bdHTML(x.board)+
+    (x.va?'，'+esc(POSN[x.vp]||x.vp)+' '+esc(x.va):'')+' → 你'+esc(x.ha)+(tail?'<span class="ext">'+tail+'</span>':'')+'</a>'}
+function exList(xs,verb){return(xs||[]).map(function(x){return exLine(x,verb&&x.sol!=null?'求解器這手'+verb+' '+x.sol+'%':'')}).join('')}
+function pair(you,sol){return'<div class="pr"><span><small>你</small><b>'+pc(you)+'</b></span><span><small>求解器</small><b>'+pc(sol)+'</b></span></div>'}
+function hudCard(h){
+  return'<div class="hc '+(h.flag||'')+'"><div class="hn">'+esc(h.name)+'</div><div class="hs">'+esc(h.sub||'　')+'</div>'+pair(h.you,h.sol)+'<div class="hcnt">'+h.n+' 次'+(h.flag==='grey'?'・次數少':h.flag==='red'?'・差很多':'')+'</div></div>'}
+function coachHud(C){
+  var pre=(C.pre||[]).map(function(p){return'<div class="hc"><div class="hn">'+esc(p.name)+'</div><div class="pr one"><span><small>你</small><b>'+p.you+'%</b></span></div><div class="hcnt">'+p.n+(p.key==='3b'?' 次機會':' 手')+'</div></div>'}).join('');
+  return'<section id="c-hud"><h2>你的數據</h2>'+(pre?'<div class="hud3">'+pre+'</div>':'')+'<div class="hud2">'+C.hud.map(hudCard).join('')+'</div>'+
+    '<p class="mute sm">紅框＝跟求解器差很多、次數也夠；灰＝不到 '+C.min_scn+' 次，先別當真。求解器的數字是它拿你當時那幾手牌的打法。翻前三格沒有求解器對照。只算兩人底池。</p></section>'}
 function coachTrend(C){
-  var T=C.trend.slice(-8),mx=Math.max.apply(null,T.map(function(t){return t.err100||0}).concat([1]));
-  var bars=T.map(function(t){var few=t.base<C.rules.min_base,h=Math.round(100*(t.err100||0)/mx);
-    return'<div class="tcol'+(few?' few':'')+'"><div class="tv">'+(t.err100==null?'—':t.err100)+'</div><div class="tb"><i style="height:'+Math.max(h,2)+'%"></i></div><div class="tl">'+esc(t.label)+'</div><div class="tn">'+t.err+'／'+t.base+'</div><div class="tn">'+est(t.loss_all)+'</div></div>'}).join('');
-  var T5=T.slice(-5);
-  var head='<tr><th class="k">型態（最新一場對比之前）</th>'+T5.map(function(t){return'<th class="num">'+esc(t.label)+'</th>'}).join('')+'</tr>';
-  var rows=C.kinds.map(function(k){return'<tr><td class="k">'+esc(k.name)+'<br>'+vtag(C.verdict.k[k.k])+'</td>'+T5.map(function(t){var c=t.k[k.k]||0;return'<td class="num">'+(c||'·')+'</td>'}).join('')+'</tr>'}).join('');
+  var T=C.trend.slice(-5),n0=C.trend.length-T.length;
+  var head='<tr><th class="k">每場的數字</th>'+T.map(function(t){return'<th class="num">'+esc(t.label)+'</th>'}).join('')+'<th class="num">求解器</th></tr>';
+  function row(nm,sub,per,sol){return'<tr><td class="k">'+esc(nm)+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'+per.slice(n0).map(function(p){return'<td class="num'+(p.n<5?' dim':'')+'">'+(p.you==null?'·':p.you)+'</td>'}).join('')+'<td class="num sol">'+(sol==null?'—':sol)+'</td></tr>'}
+  var rows=(C.pre||[]).map(function(p){return row(p.name,'',p.per,null)}).join('')+C.hud.map(function(h){return row(h.name,h.sub,h.per,h.sol)}).join('');
+  var mx=Math.max.apply(null,T.map(function(t){return t.err||0}).concat([1]));
+  var bars=T.map(function(t){var few=t.base<C.rules.min_base,h=Math.round(100*(t.err||0)/mx);
+    return'<div class="tcol'+(few?' few':'')+'"><div class="tv">'+t.err+'</div><div class="tb"><i style="height:'+Math.max(h,2)+'%"></i></div><div class="tl">'+esc(t.label)+'</div><div class="tn">'+t.base+' 個決定</div><div class="tn">'+est(t.loss_all)+'</div></div>'}).join('');
+  var kh='<tr><th class="k">落差類型</th>'+T.map(function(t){return'<th class="num">'+esc(t.label)+'</th>'}).join('')+'</tr>';
+  var kr=C.kinds.map(function(k){return'<tr><td class="k">'+esc(k.name)+'<br>'+vtag(C.verdict.k[k.k])+'</td>'+T.map(function(t){var c=t.k[k.k]||0;return'<td class="num">'+(c||'·')+'</td>'}).join('')+'</tr>'}).join('');
   var pv=C.verdict.prev,last=C.trend[C.trend.length-1];
-  return'<section id="c-trend"><h2>進步趨勢</h2>'+
-    '<p class="mute sm">每一格是一場。上面的數字＝每 100 個可信的決定點，求解器抓到幾個落差（越低越好）；下面是「落差數／決定點數」和期望值差合計。灰色斜線＝這場決定點不到 '+C.rules.min_base+' 個，數字會晃。</p>'+
-    '<div class="tbars">'+bars+'</div>'+
-    '<p class="cv">整體判定：'+vtag(C.verdict.all)+'　'+esc(last.label)+' 是每 100 個 '+last.err100+' 個，之前 '+(C.trend.length-1)+' 場合計 '+(pv.err100==null?'—':pv.err100)+' 個（'+pv.err+'／'+pv.base+'）。</p>'+
-    '<table class="ctab fix">'+head+rows+'</table>'+
-    '<p class="mute sm">判定規則：兩邊都要有 '+C.rules.min_base+' 個以上決定點、合計至少 '+C.rules.min_events+' 個落差才下判斷，否則寫「樣本不夠」；差別沒大到排除運氣就寫「看不出差別」。只算兩人底池、範圍不是硬估、求解器沒標不可靠的決定點；三人以上與估計範圍另外有 '+C.trend.reduce(function(a,t){return a+t.dir_n},0)+' 個落差只看方向，不算在這裡。</p></section>'}
-function coachLeaks(C){
-  var cards=C.leaks.map(function(L,i){
-    var ex=L.ex.map(function(x){return'<li>'+hlink(x.n,x.s)+'<span class="lx">'+esc(x.st)+'：你'+esc(x.did)+' → 求解器偏好'+esc(x.best)+(x.vt==='lp'?'<small class="lt">對手鬆被動</small>':'')+'</span><span class="num">'+est(x.l,true)+'</span></li>'}).join('');
-    var lp=L.lp&&L.lp.n?'<p class="lpnote">其中 <b>'+L.lp.n+'</b> 個（'+est(L.lp.loss)+'）是對鬆被動的對手。這種人詐唬少、下大注多半真的有牌，這個級別對他們多棄可能是對的，<b>這幾個不一定要改</b>。'+(L.lp.unk?'另外 '+L.lp.unk+' 個對手資料太少，分不出類型。':'')+'</p>':'';
-    return'<div class="lcard"><div class="l1 g3"><span class="rk">'+(i+1)+'</span><b>'+esc(L.name)+'</b><span class="num ll">'+est(L.loss,true)+'</span></div>'+
-      '<div class="l2">'+L.n+' 個（明顯錯 '+L.big+' 個），出現在 '+L.days+' 場，每 100 個決定點 '+L.per100+' 個</div>'+lp+'<ul class="lex">'+ex+'</ul></div>'}).join('');
-  var dir=C.dir_only.length?'<p class="mute sm">只看方向的（三人以上底池或範圍是硬估的，不排名）：'+C.dir_only.map(function(d){return esc(d.name)+' '+d.n+' 個 '+est(d.loss)}).join('、')+'。</p>':'';
-  return'<section id="c-leaks"><h2>你的漏洞排行</h2><p class="mute sm">全部 '+C.trend.length+' 場合計、'+C.base_all+' 個可信的決定點，照期望值差合計排。例子點了直接看牌桌重播。</p>'+cards+dir+'</section>'}
-function vtg(c,less,more){return c.few?'<span class="vt na">樣本少</span>':(c.clear?'<span class="vt worse">'+(c.gap<0?less:more)+'</span>':'<span class="vt same">差距在運氣範圍內</span>')}
-function bars(c){
-  return'<div class="bb"><span class="bl">求解器拿你的牌</span><span class="bt"><i class="s" style="width:'+(c.hand||0)+'%"></i></span><span class="bv">'+pc(c.hand)+'</span></div>'+
-    '<div class="bb"><span class="bl">你實際</span><span class="bt"><i class="h" style="width:'+(c.hero||0)+'%"></i></span><span class="bv">'+pc(c.hero)+'</span></div>'}
-function brow(c){
-  return'<div class="brow'+(c.few?' few':'')+'"><div class="b1"><b>'+esc(c.name)+'</b>'+vtg(c,'你下得比較少','你下得比較多')+'</div>'+
-    '<div class="b2">'+c.n+' 個局面・求解器整個範圍下注 <b>'+pc(c.rng)+'</b>'+(c.rsz!=null?'、尺寸 '+c.rsz+'%':'')+(c.hsz!=null?'・你的尺寸 '+c.hsz+'%':'')+'</div>'+bars(c)+'</div>'}
-function coachBoard(C){
-  var B=C.board,roles=['你是進攻方','你是跟注方'];
-  var top=B.top?'<p class="cv">差距最大的一格：<b>'+esc((B.top.role||'')+'・'+B.top.name)+'</b>（'+B.top.n+' 個局面）。求解器拿你的牌會下注 '+B.top.hand+'%，你下了 '+B.top.hero+'%。</p>':'<p class="cv">目前沒有哪一格的差距大到可以排除運氣。</p>';
-  var out=roles.map(function(r){
-    var st=B.streets.filter(function(c){return c.role===r}).map(function(c){var d={};for(var k in c)d[k]=c[k];d.name=c.st+'（全部牌面）';return brow(d)}).join('');
-    var roll=B.roll.filter(function(c){return c.role===r}).map(brow).join('');
-    var fl=B.flop.filter(function(c){return c.role===r}).map(brow).join('');
-    return'<h3 class="bh">'+r+(r==='你是進攻方'?'（翻前最後加注的是你）':'（翻前是你跟注）')+'</h3>'+st+
-      '<details class="fold bd2"><summary>翻牌：乾、濕、有對子</summary>'+roll+'</details>'+
-      '<details class="fold bd2"><summary>翻牌：細分牌面類型</summary>'+fl+'</details>'}).join('');
-  return'<section id="c-board"><h2>牌面大方向（你 vs 求解器）</h2>'+
-    '<p class="mute sm">'+B.points+' 個「輪到你、可以選下注或過牌」的局面（'+B.sessions.length+' 場有這份資料）。「求解器整個範圍」是這種牌面的大方向；比較你有沒有照做，要看「求解器拿你實際那幾手牌會下注幾成」對比「你實際下注幾成」。少於 '+C.rules.min_cell+' 個局面標樣本少。轉牌、河牌目前只分進攻方／跟注方，沒有細分牌面。</p>'+top+out+'</section>'}
-function coachQuiz(C){
-  if(!C.quiz.length)return'<section id="c-quiz"><h2>先答再看</h2><p class="mute">這場沒有可以出題的手。</p></section>';
-  var qs=C.quiz.map(function(q,i){
-    var bd='';for(var j=0;j+1<q.board.length;j+=2)bd+='<span class="cd '+q.board[j+1]+'">'+q.board[j]+SY[q.board[j+1]]+'</span>';
-    var line=q.steps.map(function(s){return s.card?'<span class="qc">發 <span class="cd '+s.card[1]+'">'+s.card[0]+SY[s.card[1]]+'</span></span>':'<span class="qs">'+(s.me?'你':'對手')+esc(s.a)+'</span>'}).join('<span class="qa">→</span>');
-    var A=q.ans,rows=q.acts.map(function(a,k){return'<tr><td>'+esc(a)+'</td><td class="num">'+A.rng[k]+'%</td><td class="num">'+A.hand[k]+'%</td><td class="num">'+(A.gap[k]<0.005?'最佳':est(A.gap[k],true))+'</td></tr>'}).join('');
-    return'<div class="qcard"><div class="q1"><b>第 '+(i+1)+' 題</b><span class="bn">'+esc(POSN[q.pos]||q.pos)+'・'+esc(q.side)+'</span></div>'+
-      (q.scn?'<div class="q3">局面類型：'+esc(q.scn)+(q.hot?'（你最常遇到的三種之一）':'')+'</div>':'')+
-      '<div class="q2">你的牌 <span class="ecards">'+cardsHTML(q.cards)+'</span>　'+esc(q.st)+' '+bd+'</div>'+
-      '<div class="q3">翻前：'+esc(q.role||'—')+'　底池 '+usd(q.pot,false)+'</div>'+
-      '<div class="q3">對手類型：'+esc(q.vt)+'</div>'+
-      (line?'<div class="qline">'+line+'</div>':'<div class="q3">翻牌你先動。</div>')+
-      '<p class="qhint">輪到你。先自己想：要做什麼、下多少、為什麼，講出來再打開。</p>'+
-      '<details class="qans"><summary>看選項與答案</summary><div class="qopt">求解器考慮的選項：'+q.acts.map(function(a){return'<span>'+esc(a)+'</span>'}).join('')+'</div><table class="ctab fix q4"><tr><th class="k">選項</th><th class="num">整個範圍</th><th class="num">你這手牌</th><th class="num">比最佳少</th></tr>'+rows+'</table>'+
-      '<p>你當時：<b>'+esc(A.did)+'</b>。'+(A.same?'跟求解器差不到 $0.05，算一樣。':'求解器偏好 <b>'+esc(A.best)+'</b>，期望值差'+est(A.loss)+'。')+'　'+hlink(q.n,q.s,'看這手的牌桌重播 #'+q.n)+'</p></details></div>'}).join('');
-  return'<section id="c-quiz"><h2>先答再看</h2><p class="mute sm">從 '+esc(C.latest.label)+' 你自己的手出題，優先挑你最常遇到的局面，其次是你截圖的疑惑手。題目只給局面，選項和答案要點開才有。裡面有打對的也有打錯的。</p>'+qs+'</section>'}
+  return'<section id="c-trend"><h2>有沒有進步</h2>'+
+    '<p class="cv">整體：'+vtag(C.verdict.all)+'　'+esc(last.label)+' 這場 '+last.base+' 個翻後決定有 '+last.err+' 個落差，之前 '+(C.trend.length-1)+' 場是 '+pv.base+' 個裡 '+pv.err+' 個。</p>'+
+    '<table class="ctab fix hudt">'+head+rows+'</table>'+
+    '<p class="mute sm">數字是百分比，看它有沒有往最右邊求解器那欄靠近。淡色＝那場不到 5 次。單場次數少，數字會跳，至少看三場的方向。</p>'+
+    '<details class="fold bd2"><summary>詳細：每場落差數</summary><div class="tbars">'+bars+'</div><table class="ctab fix">'+kh+kr+'</table>'+
+    '<p class="mute sm">兩邊都要有 '+C.rules.min_base+' 個以上翻後決定、合計至少 '+C.rules.min_events+' 個落差才判定，否則寫樣本不夠。三人以上底池另外有 '+C.trend.reduce(function(a,t){return a+t.dir_n},0)+' 個落差只看方向，不算在這裡。</p></details></section>'}
+function bars(c,verb){
+  return pair(c.hero,c.hand)+'<div class="bb"><span class="bl">求解器</span><span class="bt"><i class="s" style="width:'+(c.hand||0)+'%"></i></span></div>'+
+    '<div class="bb"><span class="bl">你</span><span class="bt"><i class="h" style="width:'+(c.hero||0)+'%"></i></span></div>'}
+function ctag(c){return c.few?'<span class="vt na">次數少</span>':(c.clear?'<span class="vt worse">差很多</span>':'')}
 function scnRow(c,i){
-  return'<div class="brow'+(c.few?' few':'')+'"><div class="b1"><b>'+(i!=null?'<span class="rk2">'+(i+1)+'</span>':'')+esc(c.name)+'</b>'+vtg(c,'你做得比求解器少','你做得比求解器多')+'</div>'+
-    '<div class="b2">出現 <b>'+c.n+'</b> 次（'+c.days+' 場）・求解器整個範圍'+esc(c.verb)+' <b>'+c.rng+'%</b></div>'+bars(c)+
+  return'<div class="brow'+(c.few?' few':'')+'"><div class="b1"><b>'+(i!=null?'<span class="rk2">'+(i+1)+'</span>':'')+esc(c.name)+'</b>'+ctag(c)+'</div>'+
+    '<div class="b2">'+c.n+' 次・'+esc(c.verb)+'的比例</div>'+bars(c)+exList(c.ex,c.verb)+
     '<div class="b3"><span>期望值差合計</span><span class="num">'+est(c.loss)+'</span></div></div>'}
 function coachScn(C){
   var known=C.scn.filter(function(c){return c.key.indexOf('other')!==0}),unk=C.scn.filter(function(c){return c.key.indexOf('other')===0});
   var top=known.slice(0,3),rest=known.slice(3);
-  return'<section id="c-scn"><h2>高頻局面</h2><p class="mute sm">'+C.decs_n+' 個可信的決定點按局面分組，越常遇到排越前面。長條比的是「求解器拿你實際的牌會做幾成」和「你實際做幾成」。少於 '+C.min_scn+' 次標樣本少。</p>'+
+  return'<section id="c-scn"><h2>最常遇到的局面</h2><p class="mute sm">照次數排。每個配你打過的牌，點了開重播。</p>'+
     top.map(scnRow).join('')+
     (rest.length?'<details class="fold bd2"><summary>其他 '+rest.length+' 種局面</summary>'+rest.map(function(c,i){return scnRow(c,i+3)}).join('')+'</details>':'')+
-    '<p class="mute sm">'+(unk.length?'分不出類型的：'+unk.map(function(c){return c.n+' 次'}).join('、')+'（翻前打法少見，沒有硬分）。':'')+'小盲對大盲只算翻牌；轉牌、河牌只分「被下注」和「輪到你」，沒有再照翻前是誰加注細分。</p></section>'}
+    '<p class="mute sm">'+(unk.length?'另外 '+unk.reduce(function(a,c){return a+c.n},0)+' 次翻前打法少見，沒有歸類。':'')+'SB vs BB 只算翻牌；轉牌、河牌沒有再照底池類型細分。</p></section>'}
 function coachFaced(C){
   if(!C.faced||!C.faced.length)return'';
   var rows=C.faced.map(function(f){
-    return'<div class="brow'+(f.few?' few':'')+'"><div class="b1"><b>'+esc(f.name)+'</b>'+(f.few?'<span class="vt na">樣本少</span>':'<span class="vt same">'+f.n+' 次</span>')+'</div>'+
-      '<div class="b2">棄牌 <b>'+f.fold+'</b>・跟注 <b>'+f.call+'</b>・加注 <b>'+f.rz+'</b>・求解器整個範圍繼續 <b>'+f.rng+'%</b></div>'+bars(f)+
+    return'<div class="brow'+(f.few?' few':'')+'"><div class="b1"><b>'+esc(f.name)+'</b>'+(f.few?'<span class="vt na">次數少</span>':'')+'</div>'+
+      '<div class="b2">'+f.n+' 次：蓋 <b>'+f.fold+'</b>・跟 <b>'+f.call+'</b>・加注 <b>'+f.rz+'</b>　下面是不蓋的比例</div>'+bars(f)+exList(f.ex,'不蓋')+
       '<div class="b3"><span>期望值差合計</span><span class="num">'+est(f.loss)+'</span></div></div>'}).join('');
-  return'<section id="c-faced"><h2>被下注時你怎麼反應</h2><p class="mute sm">面對下注時，跟或不跟的差距通常很小，關鍵是這個對手會不會詐唬。這裡按對手類型分，看你對哪種人棄得多。長條是「繼續」（跟注或加注）的比例。</p>'+rows+
-    '<p class="mute sm">鬆被動＝入池 35% 以上、翻前加注不到入池的四成。對手類型用當場的統計，少於 20 手算資料太少。求解器不知道對手不愛詐唬，所以對鬆被動的人你繼續得比它少，不一定是錯。</p></section>'}
+  return'<section id="c-faced"><h2>面對下注：看人</h2><p class="mute sm">跟或蓋的差距通常很小，關鍵是這個人會不會偷。求解器不知道他不偷，所以對鬆被動的人蓋得比它多，不一定是錯。</p>'+rows+
+    '<p class="mute sm">鬆被動＝VPIP 35 以上、PFR 不到 VPIP 的四成，至少看過 20 手。</p></section>'}
+function coachLeaks(C){
+  var cards=C.leaks.map(function(L,i){
+    var ex=L.ex.map(function(x){return exLine(x,'求解器偏好'+esc(x.best)+'，差'+est(x.l)+(x.vt==='lp'?'・對手鬆被動':''))}).join('');
+    var lp=L.lp&&L.lp.n?'<p class="lpnote">其中 <b>'+L.lp.n+'</b> 次（'+est(L.lp.loss)+'）是對鬆被動的人，他們少偷，<b>這幾次多半蓋得對</b>。'+(L.lp.unk?'另外 '+L.lp.unk+' 次對手資料太少。':'')+'</p>':'';
+    return'<div class="lcard"><div class="l1 g3"><span class="rk">'+(i+1)+'</span><b>'+esc(L.name)+'</b><span class="num ll">'+est(L.loss,true)+'</span></div>'+
+      '<div class="l2">'+L.n+' 次（明顯的 '+L.big+' 次），'+L.days+' 場有出現</div>'+lp+ex+'</div>'}).join('');
+  var dir=C.dir_only.length?'<p class="mute sm">三人以上底池另計、只看方向：'+C.dir_only.map(function(d){return esc(d.name)+' '+d.n+' 次'}).join('、')+'。</p>':'';
+  return'<section id="c-leaks"><h2>漏洞排行</h2><p class="mute sm">'+C.trend.length+' 場合計，照期望值差排。</p>'+cards+dir+'</section>'}
+function coachBoard(C){
+  var B=C.board;
+  function tab(r,title,verb){
+    var cs=B.flop.filter(function(c){return c.role===r});if(!cs.length)return'';
+    return'<h3 class="bh">'+title+'</h3><table class="ctab fix bdt"><tr><th class="k">牌面</th><th class="num">你</th><th class="num">求解器</th><th class="num">常用尺寸</th><th class="num">次數</th></tr>'+
+      cs.map(function(c){return'<tr class="'+(c.few?'dimrow':c.clear?'redrow':'')+'"><td class="k">'+esc(c.name)+(c.bd?'<small>例 '+bdHTML(c.bd)+'</small>':'')+'</td><td class="num"><b>'+pc(c.hero)+'</b></td><td class="num">'+pc(c.hand)+'</td><td class="num">'+esc(c.mode||'—')+'</td><td class="num">'+c.n+'</td></tr>'}).join('')+'</table>'}
+  var top=B.top?'<p class="cv">差最多的：<b>'+esc((B.top.role==='你是進攻方'?'你是加注方・':'你是跟注方・')+B.top.name)+'</b>，你下注 '+B.top.hero+'%、求解器 '+B.top.hand+'%（'+B.top.n+' 次）。</p>':'';
+  return'<section id="c-board"><h2>牌面：翻牌下注％</h2>'+top+tab('你是進攻方','你是翻前加注方（C-bet％）')+tab('你是跟注方','你是翻前跟注方（沒人下注時的下注％）')+
+    '<p class="mute sm">紅字＝差很多且次數夠；淡色＝不到 '+C.rules.min_cell+' 次。常用尺寸＝求解器在這類牌面最常用的下注大小（佔底池）。只有 '+B.sessions.length+' 場有尺寸資料；轉牌、河牌沒有分牌面。</p></section>'}
+function coachQuiz(C){
+  if(!C.quiz.length)return'<section id="c-quiz"><h2>先答再看</h2><p class="mute">這場沒有可以出題的手。</p></section>';
+  var qs=C.quiz.map(function(q,i){
+    var line=q.steps.map(function(s){return s.card?'<span class="qc">發 <span class="cd '+s.card[1]+'">'+s.card[0]+SY[s.card[1]]+'</span></span>':'<span class="qs">'+(s.me?'你':'對手')+esc(s.a)+'</span>'}).join('<span class="qa">→</span>');
+    var A=q.ans,rows=q.acts.map(function(a,k){return'<tr><td>'+esc(a)+'</td><td class="num">'+A.rng[k]+'%</td><td class="num">'+A.hand[k]+'%</td><td class="num">'+(A.gap[k]<0.005?'最佳':est(A.gap[k],true))+'</td></tr>'}).join('');
+    return'<div class="qcard"><div class="q1"><b>第 '+(i+1)+' 題</b><span class="bn">'+esc(POSN[q.pos]||q.pos)+'・'+esc(q.side)+'</span></div>'+
+      '<div class="q2">你的牌 <span class="ecards">'+cardsHTML(q.cards)+'</span>　'+esc(q.st)+' '+bdHTML(q.board)+'</div>'+
+      '<div class="q3">翻前：'+esc(q.role||'—')+'　底池 '+usd(q.pot,false)+'</div>'+
+      '<div class="q3">對手：'+esc(q.vt)+'</div>'+
+      (line?'<div class="qline">'+line+'</div>':'<div class="q3">翻牌你先動。</div>')+
+      '<p class="qhint">輪到你。先自己決定打法和尺寸，再打開。</p>'+
+      '<details class="qans"><summary>看選項與答案</summary><div class="qopt">求解器考慮的選項：'+q.acts.map(function(a){return'<span>'+esc(a)+'</span>'}).join('')+'</div>'+
+      '<table class="ctab fix q4"><tr><th class="k">選項</th><th class="num">整個範圍</th><th class="num">你這手牌</th><th class="num">比最佳少</th></tr>'+rows+'</table>'+
+      '<p>你當時：<b>'+esc(A.did)+'</b>。'+(A.same?'跟求解器差不多。':'求解器偏好 <b>'+esc(A.best)+'</b>，差'+est(A.loss)+'。')+'　'+hlink(q.n,q.s,'看重播 #'+q.n)+'</p></details></div>'}).join('');
+  return'<section id="c-quiz"><h2>先答再看</h2><p class="mute sm">'+esc(C.latest.label)+' 你自己的手，優先挑最常遇到的局面。有打對的也有打錯的。</p>'+qs+'</section>'}
 function renderCoach(){
   var C=COACH;document.title='小狗撲克復盤｜教練';$('back').hidden=false;
-  jump.innerHTML=[['c-scn','高頻'],['c-faced','被下注'],['c-follow','上次'],['c-trend','趨勢'],['c-leaks','漏洞'],['c-board','牌面'],['c-focus','重點'],['c-quiz','考我']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
+  jump.innerHTML=[['c-hud','數據'],['c-say','重點'],['c-trend','進步'],['c-scn','局面'],['c-faced','看人'],['c-leaks','漏洞'],['c-board','牌面'],['c-quiz','考我']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
   var f=C.follow,fo=C.focus;
   var follow=f?'<div class="lcard"><div class="l1"><b>'+esc(f.label)+'</b>'+vtag(f.verdict)+'</div>'+
-      '<div class="l2">'+esc(f.from_label)+' 以前：每 100 個決定點 '+f.before.per100+' 個（'+f.before.n+'／'+f.before.base+'）</div>'+
-      '<div class="l2">'+esc(C.latest.label)+' 這場：每 100 個決定點 <b>'+f.now.per100+'</b> 個（'+f.now.n+'／'+f.now.base+'），期望值差'+est(f.now.loss)+'</div>'+
-      (f.backfilled?'<p class="lpnote">這個重點是 '+esc(f.created)+' 才回頭算出來的，打 '+esc(C.latest.label)+' 那場時你還不知道，所以這次只能當對照，不算「有沒有照著改」。</p>':'')+'</div>'
+      '<div class="l2">'+esc(f.from_label)+' 以前：'+f.before.base+' 個翻後決定裡 '+f.before.n+' 次</div>'+
+      '<div class="l2">'+esc(C.latest.label)+' 這場：'+f.now.base+' 個裡 <b>'+f.now.n+'</b> 次，差'+est(f.now.loss)+'</div>'+
+      (f.backfilled?'<p class="lpnote">這個重點是 '+esc(f.created)+' 才回頭算的，打 '+esc(C.latest.label)+' 時你還不知道，這次只當對照。</p>':'')+'</div>'
     :'<p class="mute">還沒有上一場的重點可以比。</p>';
   var focus=fo?'<div class="lcard fo"><div class="l1"><b>'+esc(fo.label)+'</b></div><p class="fdo">'+esc(fo.do)+'。</p>'+
-      '<div class="l2">為什麼選這個：'+esc(fo.why||('到 '+C.latest.label+' 為止累計 '+fo.cum_n+' 個，是最花錢的型態。'))+'</div>'+
-      (fo.kind==='棄太緊'?'<div class="l2">例外：對鬆被動的對手下大注，多棄可能是對的（見漏洞排行）。要練的是對一般對手、中小尺寸下注時別太快棄。</div>':'')+
-      (C.board.top?'<div class="l2">順便留意：'+esc((C.board.top.role||'')+'・'+C.board.top.name)+'，求解器拿你的牌下注 '+C.board.top.hand+'%，你下了 '+C.board.top.hero+'%。</div>':'')+
-      '<div class="l2 mute">下一場建置時會自動回頭算這一項有沒有變。</div></div>':'<p class="mute">資料還不夠選重點。</p>';
-  app.innerHTML='<div><h1>教練</h1><p class="mute sm" style="margin:0">跨場次看整體，不看單手。'+C.trend.length+' 場、'+C.base_all+' 個可信的決定點。更新：'+esc(C.updated)+'。數字全部從牌譜與求解資料算的。</p><p class="lpnote" style="margin-top:8px">對手範圍是估的，這些數字只看方向。差距小於 $0.05 一律寫「差不多」，金額只寫到角。</p></div>'+
-    '<section id="c-one"><h2>這場一句話</h2><p class="one">'+esc(C.latest.one)+'</p><ul class="think">'+C.think.map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul>'+
+      '<div class="l2">'+esc(fo.why||'')+'</div>'+
+      (fo.kind==='棄太緊'?'<div class="l2">例外：鬆被動的人下大注，蓋牌多半是對的。要練的是對一般對手、中小尺寸下注別太快蓋。</div>':'')+
+      '<div class="l2 mute">下一場會自動回頭看這一項有沒有變。</div></div>':'<p class="mute">資料還不夠選重點。</p>';
+  app.innerHTML='<div><h1>教練</h1><p class="mute sm" style="margin:0">'+C.trend.length+' 場、'+C.base_all+' 個翻後決定。對手範圍是估的，數字只看方向。更新：'+esc(C.updated)+'</p></div>'+
+    coachHud(C)+
+    '<section id="c-say"><h2>重點</h2><ol class="say">'+(C.say||[]).map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ol>'+
     '<div class="prin"><b>兩個原則</b><ul>'+(C.principles||[]).map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul><small>出處：'+esc(C.principles_src||'')+'</small></div>'+
-    '<p><a href="'+hashFor(C.latest.id)+'">看 '+esc(C.latest.label)+' 的逐手內容（疑惑的手、打錯的手）→</a></p></section>'+
-    coachScn(C)+coachFaced(C)+
-    '<section id="c-follow"><h2>上次的重點有沒有改</h2>'+follow+'</section>'+
-    coachTrend(C)+coachLeaks(C)+coachBoard(C)+
-    '<section id="c-focus"><h2>下一場只練一件事</h2>'+focus+'</section>'+
-    coachQuiz(C);
+    '<h3 class="bh">下一場只練一件事</h3>'+focus+'<h3 class="bh">上次的重點</h3>'+follow+
+    '<p><a href="'+hashFor(C.latest.id)+'">看 '+esc(C.latest.label)+' 的逐手內容 →</a></p></section>'+
+    coachTrend(C)+coachScn(C)+coachFaced(C)+coachLeaks(C)+coachBoard(C)+coachQuiz(C);
   PPH.conv(app)}
 
 /* ---------- 主流程 ---------- */
