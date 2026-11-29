@@ -169,6 +169,17 @@ ol.acts li .more{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;mar
 
 #hvshare{font-weight:600}.hvbar .ib,.hvbar .cnt{white-space:nowrap}.hvbar{gap:6px}#hvtoast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 4px 14px rgba(0,0,0,.25)}#hvtoast input{width:min(70vw,420px);font:inherit;margin-top:6px;padding:4px 6px;border-radius:4px;border:0}
 
+/* 2026-11-29 Ian：「格子歪來歪去的」→ 選項格子改等寬欄、每格四行固定位置（動作／金額／比例／期望值） */
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.opts:has(.opt:nth-child(2):last-child),.opts:has(.opt:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{display:grid;grid-template-rows:repeat(3,1.5em);align-items:center;padding:4px 8px;font-size:13px;line-height:1.5;min-width:0;box-sizing:border-box}
+.opts:has(small) .opt{grid-template-rows:repeat(4,1.5em)}
+.opt b,.opt small,.opt i,.opt u{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
+.opt b{grid-row:1}.opt small{grid-row:2;font-size:12px;color:var(--mute)}.opt i{grid-row:2}.opt u{grid-row:3}
+.opts:has(small) .opt i{grid-row:3}.opts:has(small) .opt u{grid-row:4}
+.opt.did{outline:2px solid var(--fg);outline-offset:-1px}
+@media (min-width:621px){.opts,.opts:has(.opt:nth-child(2):last-child),.opts:has(.opt:nth-child(4):last-child){grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+
 /* ===== 搜尋頁（單頁應用）專用樣式；單手視窗的樣式在 hand.css，不動 ===== */
 body{margin:0}
 #app{min-height:60vh}
@@ -387,3 +398,44 @@ details.qans>summary{cursor:pointer;font-weight:700;color:var(--blue);padding:8p
 .prin{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--felt);border-radius:8px;padding:8px 12px;margin:10px 0}
 .prin ul{margin:4px 0;padding-left:20px}.prin small{color:var(--mute)}
 details.qans .qopt{margin:4px 0 8px}
+
+/* 2026-11-29 版面對齊：卡片內距與間距統一、金額靠右一直線、欄寬固定、等寬數字 */
+:root{--cpad:12px;--cgap:8px}
+.num,.bv,.tv,.tn,.eloss,.ll{font-variant-numeric:tabular-nums}
+.erow,.lcard,.brow,.qcard{padding:var(--cpad);margin:0 0 var(--cgap);border-radius:12px;box-sizing:border-box}
+.elist{gap:0}.elist .erow:last-child,.lcard:last-child{margin-bottom:0}
+.prin{padding:var(--cpad);margin:var(--cgap) 0}
+/* 日期頁清單卡片：手號／位置／手牌／金額 四欄，三行結構一致 */
+.erow .e1{display:grid;grid-template-columns:3.6em 3.6em 1fr auto;gap:6px;align-items:center}
+.erow .e1 .en{white-space:nowrap}.erow .e1 .ep{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erow .eloss{margin-left:0;justify-self:end;font-family:var(--mono);white-space:nowrap}
+.erow .e2{margin-top:6px}.erow .e3{display:grid;grid-template-columns:6.2em 1fr;gap:6px;align-items:start;margin-top:4px}
+.erow .e3 .etag{margin-right:0;text-align:center;padding:1px 4px;white-space:nowrap;align-self:start}
+/* 教練頁卡片 */
+.lcard .l1{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.lcard .l1.g3{grid-template-columns:24px 1fr auto}
+.lcard .l1 .vt{margin-left:0;justify-self:end}.lcard .ll{margin-left:0}
+.lex{list-style:none;margin:var(--cgap) 0 0;padding:0;border-top:1px solid var(--line)}
+.lex li{display:grid;grid-template-columns:3.6em 1fr 4.2em;gap:6px;align-items:start;margin:0;padding:6px 0;border-bottom:1px solid var(--line)}
+.lex li:last-child{border-bottom:0;padding-bottom:0}
+.lex .num{text-align:right;font-family:var(--mono)}.lex .lt{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+/* 牌面／局面卡片：名稱與標籤固定兩欄；長條三欄固定寬 */
+.brow .b1{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.brow .b1 .vt{margin-left:0;justify-self:end}.brow .b1 .rk2{margin-right:6px;vertical-align:1px}
+.brow .b2{margin:4px 0 8px}
+.bb{grid-template-columns:7.6em 1fr 3.2em;margin-top:4px}.bb .bv{text-align:right}
+.brow .b3{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;color:var(--mute);margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.brow .b3 .num{font-family:var(--mono);color:var(--fg);text-align:right}
+/* 表格固定欄寬，不超出螢幕 */
+.ctab.fix{table-layout:fixed;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;border-collapse:separate;border-spacing:0}
+.ctab.fix th.k,.ctab.fix td.k{width:46%;text-align:left}.ctab.fix th.num{text-align:right}
+.ctab.fix td,.ctab.fix th{padding:6px 8px;overflow:hidden}.ctab.fix tr:last-child td{border-bottom:0}
+.ctab.fix .vt{margin:2px 0 0}
+.ctab.q4 th.k,.ctab.q4 td:first-child{width:34%}
+.tbars{gap:6px}.tcol .tn{white-space:nowrap}
+.qcard .q1{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline}
+.erow .eloss.opt{display:block;grid-template-rows:none;font-size:inherit;line-height:inherit;padding:0;border:0;min-width:0}
+.ctab.fix th.k,.ctab.fix td.k{width:40%}
+.ctab.fix th.num,.ctab.fix td.num{padding-left:2px;padding-right:8px}
+.ctab.fix th{font-size:11px;white-space:nowrap;overflow:visible}
+.ctab.q4 th.k,.ctab.q4 td:first-child{width:34%}
