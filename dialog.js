@@ -2,13 +2,29 @@
   var dlg=document.getElementById('hv'),box=document.getElementById('hvbody'),cnt=document.getElementById('hvcnt');
   var prev=document.getElementById('hvprev'),next=document.getElementById('hvnext');
   var cur=-1,unit='bb',BB=0.05;   // 2026-11-29 Ian：「統一用bb數溝通」→ 預設顯示 BB，手動切成 $ 才記住
-  try{if(localStorage.getItem('unit')==='usd')unit='usd'}catch(_){}
+  // 2026-11-30 Ian：「除了錢跟BB數，你再做一個真實BB數」→ 第三種單位 rbb：每手強制下注（8×前注 0.02＋0.02＋0.05＋straddle 0.10＝0.33 美元）÷1.5
+  var RBB=0.22,UL={usd:'$',bb:'BB',rbb:'真BB'},UN={usd:'bb',bb:'rbb',rbb:'usd'};
+  try{var su=localStorage.getItem('unit');if(su==='usd'||su==='rbb')unit=su}catch(_){}
+  function r1(v){return Math.round(v*10)/10}
   function conv(root){
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];
-    while(n=w.nextNode()){if(n.parentNode&&(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||(n.parentNode.closest&&n.parentNode.closest('.noconv'))))continue;list.push(n)}
+    while(n=w.nextNode()){if(!n.parentNode||/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))continue;
+      if(n.parentNode.closest&&n.parentNode.closest('.noconv')){n.__nc=1}   // noconv：不換 $；切真BB 時只換「N BB」
+      list.push(n)}
     list.forEach(function(n){
-      if(n.__o===undefined){if(n.nodeValue.indexOf('$')<0)return;n.__o=n.nodeValue}
-      n.nodeValue=unit==='usd'?n.__o:n.__o.replace(/\$(\d+(?:\.\d+)?)/g,function(_,x){var v=Math.round(parseFloat(x)/BB*10)/10;return v+' BB'});
+      if(n.__o===undefined){
+        var s=n.nodeValue,sib=n.nextSibling;
+        // 牌桌座位那種「數字」＋<i>BB</i> 分開的寫法
+        if(/^\s*[+−-]?\d+(?:\.\d+)?\s*$/.test(s)&&sib&&sib.nodeType===1&&/^(BB|真BB)$/.test(sib.textContent)){n.__o=s;n.__b=sib}
+        else if((!n.__nc&&s.indexOf('$')>=0)||/\d BB\b/.test(s))n.__o=s;
+        else return}
+      var o=n.__o;
+      if(n.__b){var x=parseFloat(o.replace('−','-'));var y=r1(Math.abs(x)*BB/RBB);n.nodeValue=unit==='rbb'?((x<0?'−':x>0&&/^\s*\+/.test(o)?'+':'')+y):o;n.__b.textContent=unit==='rbb'?'真BB':'BB';return}
+      if(unit==='usd'||(n.__nc&&unit!=='rbb')){n.nodeValue=o;return}
+      var d=unit==='rbb'?RBB:BB,lab=unit==='rbb'?' 真BB':' BB';
+      if(!n.__nc)o=o.replace(/\$(\d+(?:\.\d+)?)/g,function(_,x){return r1(parseFloat(x)/d)+lab});
+      if(unit==='rbb')o=o.replace(/(\d+(?:\.\d+)?) BB\b/g,function(_,x){return r1(parseFloat(x)*BB/RBB)+' 真BB'});
+      n.nodeValue=o;
     });
   }
   var RK='AKQJT98765432';
@@ -50,7 +66,7 @@
   function setUnit(u){
     unit=u;try{localStorage.setItem('unit',u)}catch(_){}
     [].forEach.call(document.querySelectorAll('.chip.u'),function(x){x.setAttribute('aria-pressed',x.dataset.u===u?'true':'false')});
-    document.getElementById('hvunit').textContent=u==='usd'?'改看 BB':'改看 $';
+    document.getElementById('hvunit').textContent='改看 '+UL[UN[u]];
     conv(document.body);
   }
   function visible(){var v=PPH.order();return v&&v.length?v:PPH.all()}
@@ -128,7 +144,7 @@
     var uu=ev.target.closest&&ev.target.closest('.chip.u');
     if(uu){setUnit(uu.dataset.u);return}
   });
-  document.getElementById('hvunit').onclick=function(){setUnit(unit==='usd'?'bb':'usd')};
+  document.getElementById('hvunit').onclick=function(){setUnit(UN[unit]||'bb')};
   setUnit(unit);
   document.getElementById('hvclose').onclick=function(){closeHv()};
   dlg.addEventListener('click',function(ev){if(ev.target===dlg)closeHv()});
