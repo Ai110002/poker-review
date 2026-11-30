@@ -124,7 +124,7 @@ function pct(a,b){return b?Math.round(100*a/b):null}
 function tableHTML(){
   var seats=SEATS.map(function(k,i){return'<button type="button" class="ps s'+i+'" id="seat'+i+'" data-seat="'+k+'" aria-expanded="false"></button>'}).join('');
   return'<details class="fold tb" id="tbdet"'+(tbOpen()?' open':'')+'><summary>牌桌：你在每個位置的表現</summary>'+
-    '<p class="mute sm" style="margin:8px 0 0">跟著上面選的日期變。點座位看詳細。數字是你自己在該位置的數據，1 BB = 真實大盲 $0.22（前注＋盲注＋straddle 合計 ÷ 1.5）。</p>'+
+    '<p class="mute sm" style="margin:8px 0 0">跟著上面選的日期變。點座位看詳細。數字是你自己在該位置的數據，1 BB = 真實大盲 0.22 美元（前注＋盲注＋straddle 合計 ÷ 1.5）。</p>'+
     '<div class="mute" id="tsum" style="margin:8px 0 0"></div><div class="ptb"><div class="pfelt" id="pfelt"></div>'+seats+'</div><div class="tdetail" id="tdetail" hidden></div></details>'}
 function tbOpen(){try{return localStorage.getItem('pp_tb')!=='0'}catch(_){return true}}
 function drawTable(){
