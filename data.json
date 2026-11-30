@@ -4,14 +4,14 @@
   "hands": 2353,
   "sheet_net": 155.58,
   "lacking": 108,
-  "big": 16,
-  "small": 16,
-  "loss": 10.83,
-  "big_x": 15,
-  "small_x": 16,
-  "loss_x": 9.13,
-  "solved_hands": 283,
-  "decisions": 753,
+  "big": 19,
+  "small": 18,
+  "loss": 18.22,
+  "big_x": 16,
+  "small_x": 20,
+  "loss_x": 9.94,
+  "solved_hands": 325,
+  "decisions": 861,
   "lacking100": 4.6
  },
  "sessions": [
@@ -153,14 +153,14 @@
    "lacking": 24,
    "close": 43,
    "lacking100": 6.5,
-   "solved_hands": 0,
-   "decisions": 0,
-   "big": 0,
-   "big_x": 0,
-   "small": 0,
-   "small_x": 0,
-   "loss": 0.0,
-   "loss_x": 0.0
+   "solved_hands": 42,
+   "decisions": 108,
+   "big": 3,
+   "big_x": 1,
+   "small": 2,
+   "small_x": 4,
+   "loss": 7.39,
+   "loss_x": 0.81
   }
  ]
 }
