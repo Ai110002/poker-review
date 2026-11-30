@@ -306,7 +306,7 @@ function renderSearch(){
   var chips='<button type="button" class="chip" data-day="all" aria-pressed="'+allSel+'">全部</button>'+DAYS.map(function(d){return'<button type="button" class="chip" data-day="'+d.id+'" aria-pressed="'+(!allSel&&ids.indexOf(d.id)>=0)+'">'+esc(d.label)+'</button>'}).join('');
   var tot=ds.reduce(function(a,d){return{h:a.h+d.hands,n:a.n+d.net}},{h:0,n:0});
   app.innerHTML='<div><h1>小狗撲克復盤</h1><div class="dchips" role="group" aria-label="選日期" style="margin-top:8px">'+chips+'</div>'+
-    '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）</p></div>'+
+    '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）'+(tot.h?'　贏率 <b class="'+cls(tot.n)+'">'+f1(tot.n/0.22/tot.h*100)+' 真BB／100 手</b><small class="mute">（牌譜、未扣抽水）</small>':'')+'</p></div>'+
     asksHTML(ids)+
     errsHTML(ids)+
     '<section id="coach"><h2>教練總評</h2><p class="sm" style="margin:0 0 8px"><a href="#/coach">看教練頁（你的數據 vs 求解器、漏洞、有沒有進步）→</a></p><div class="noconv">'+coachHTML(ids)+'</div></section>'+
@@ -336,13 +336,18 @@ function hudCard(h){
   return'<div class="hc '+(h.flag||'')+'"><div class="hn">'+esc(h.name)+'</div><div class="hs">'+esc(h.sub||'　')+'</div>'+pair(h.you,h.sol)+'<div class="hcnt">'+h.n+' 次'+(h.flag==='grey'?'・次數少':h.flag==='red'?'・差很多':'')+'</div></div>'}
 function coachHud(C){
   var pre=(C.pre||[]).map(function(p){return'<div class="hc"><div class="hn">'+esc(p.name)+'</div><div class="pr one"><span><small>你</small><b>'+p.you+'%</b></span></div><div class="hcnt">'+p.n+(p.key==='3b'?' 次機會':' 手')+'</div></div>'}).join('');
-  return'<section id="c-hud"><h2>你的數據</h2>'+(pre?'<div class="hud3">'+pre+'</div>':'')+'<div class="hud2">'+C.hud.map(hudCard).join('')+'</div>'+
+  var W=C.winrate,wr='';
+  if(W)wr='<div class="hc wr"><div class="hn">贏率（真BB／100 手）</div><div class="hs">已扣抽水・'+W.hands+' 手</div>'+
+    '<div class="pr one"><span><small>你</small><b>'+f1(W.after)+'</b></span></div>'+
+    '<div class="hcnt">95% 範圍 '+f1(W.lo)+' ～ '+f1(W.hi)+'・拿掉最大 5 手 '+f1(W.no_top5)+'</div>'+
+    '<div class="hcnt">牌譜 +'+W.sheet+'、抽水約 −'+W.rake+'（用 '+W.rake_n+' 場帳戶實拿估）</div></div>';
+  return'<section id="c-hud"><h2>你的數據</h2>'+wr+(pre?'<div class="hud3">'+pre+'</div>':'')+'<div class="hud2">'+C.hud.map(hudCard).join('')+'</div>'+
     '<p class="mute sm">紅框＝跟求解器差很多、次數也夠；灰＝不到 '+C.min_scn+' 次，先別當真。求解器的數字是它拿你當時那幾手牌的打法。翻前三格沒有求解器對照。只算兩人底池。</p></section>'}
 function coachTrend(C){
   var T=C.trend.slice(-5),n0=C.trend.length-T.length;
   var head='<tr><th class="k">每場的數字</th>'+T.map(function(t){return'<th class="num">'+esc(t.label)+'</th>'}).join('')+'<th class="num">求解器</th></tr>';
   function row(nm,sub,per,sol){return'<tr><td class="k">'+esc(nm)+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'+per.slice(n0).map(function(p){return'<td class="num'+(p.n<5?' dim':'')+'">'+(p.you==null?'·':p.you)+'</td>'}).join('')+'<td class="num sol">'+(sol==null?'—':sol)+'</td></tr>'}
-  var rows=(C.pre||[]).map(function(p){return row(p.name,'',p.per,null)}).join('')+C.hud.map(function(h){return row(h.name,h.sub,h.per,h.sol)}).join('');
+  var rows=(C.winrate?row('贏率','真BB／100 手・牌譜未扣抽水',C.winrate.per,null):'')+(C.pre||[]).map(function(p){return row(p.name,'',p.per,null)}).join('')+C.hud.map(function(h){return row(h.name,h.sub,h.per,h.sol)}).join('');
   var mx=Math.max.apply(null,T.map(function(t){return t.err||0}).concat([1]));
   var bars=T.map(function(t){var few=t.base<C.rules.min_base,h=Math.round(100*(t.err||0)/mx);
     return'<div class="tcol'+(few?' few':'')+'"><div class="tv">'+t.err+'</div><div class="tb"><i style="height:'+Math.max(h,2)+'%"></i></div><div class="tl">'+esc(t.label)+'</div><div class="tn">'+t.base+' 個決定</div><div class="tn">'+est(t.loss_all)+'</div></div>'}).join('');
