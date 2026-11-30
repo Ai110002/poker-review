@@ -2,7 +2,9 @@
    單手視窗本身在 dialog.js（由 make_report 的視窗程式抽出，外觀與功能不動）。 */
 (function(){
 'use strict';
-var BBV=0.05;
+var BBV=0.05;   // 資料內部單位（名目大盲 $0.05），算美金用
+// 2026-11-30 Ian：「網站也改成用真實大盲算」→ 畫面上的 BB 一律用真實大盲：每手強制下注（8 人×前注 $0.02＋小盲 $0.02＋大盲 $0.05＋straddle $0.10＝$0.33）÷ 1.5 ≈ $0.22
+var RBB=0.22;
 var POSN={UTG:'強抓位',UTG1:'EP',MP:'EP2',HJ:'MP',CO:'CO',BTN:'BTN',SB:'SB',BB:'BB'};
 var POSORD=['UTG','UTG1','MP','HJ','CO','BTN','SB','BB'];
 var SEATS=['UTG','UTG1','BB','MP','SB','HJ','BTN','CO'];
@@ -122,14 +124,14 @@ function pct(a,b){return b?Math.round(100*a/b):null}
 function tableHTML(){
   var seats=SEATS.map(function(k,i){return'<button type="button" class="ps s'+i+'" id="seat'+i+'" data-seat="'+k+'" aria-expanded="false"></button>'}).join('');
   return'<details class="fold tb" id="tbdet"'+(tbOpen()?' open':'')+'><summary>牌桌：你在每個位置的表現</summary>'+
-    '<p class="mute sm" style="margin:8px 0 0">跟著上面選的日期變。點座位看詳細。數字是你自己在該位置的數據，1 BB = $0.05。</p>'+
+    '<p class="mute sm" style="margin:8px 0 0">跟著上面選的日期變。點座位看詳細。數字是你自己在該位置的數據，1 BB = 真實大盲 $0.22（前注＋盲注＋straddle 合計 ÷ 1.5）。</p>'+
     '<div class="mute" id="tsum" style="margin:8px 0 0"></div><div class="ptb"><div class="pfelt" id="pfelt"></div>'+seats+'</div><div class="tdetail" id="tdetail" hidden></div></details>'}
 function tbOpen(){try{return localStorage.getItem('pp_tb')!=='0'}catch(_){return true}}
 function drawTable(){
   if(!TBL||!$('tsum'))return;
   var tot=agg(tRows(null));
-  $('tsum').innerHTML='合計 '+tot.n+' 手　<b class="'+cls(tot.net)+'">'+f1(tot.net/BBV)+' BB</b>（'+usd(tot.net)+'）　8 人桌有抓位';
-  SEATS.forEach(function(k,i){var a=agg(tRows(k)),bb=a.net/BBV,el=$('seat'+i);
+  $('tsum').innerHTML='合計 '+tot.n+' 手　<b class="'+cls(tot.net)+'">'+f1(tot.net/RBB)+' BB</b>（'+usd(tot.net)+'）　8 人桌有抓位';
+  SEATS.forEach(function(k,i){var a=agg(tRows(k)),bb=a.net/RBB,el=$('seat'+i);
     el.className='ps s'+i+(a.n?(bb>=0?' win':' lose'):' none');
     el.setAttribute('aria-expanded',seatSel===k?'true':'false');
     el.setAttribute('aria-label',POSN[k]+'，'+a.n+'手，VPIP '+pct(a.v,a.n)+'，PFR '+pct(a.p,a.n)+'，'+f1(bb)+' BB');
@@ -137,7 +139,7 @@ function drawTable(){
       (a.n?'<div class="bb '+cls(bb)+'">'+f1(bb)+'<i>BB</i></div><div class="st"><div><em>VPIP</em>'+pct(a.v,a.n)+'%</div><div><em>PFR</em>'+pct(a.p,a.n)+'%</div></div>':'<div class="bb">—</div><div class="st"><div><em>這幾天沒有手</em></div></div>')});
   var d=$('tdetail');
   if(!seatSel){d.hidden=true;return}
-  var a=agg(tRows(seatSel)),bb=a.net/BBV;d.hidden=false;
+  var a=agg(tRows(seatSel)),bb=a.net/RBB;d.hidden=false;
   var h='<div class="tcard"><h3>'+POSN[seatSel]+'<small class="mute">'+a.n+' 手</small></h3>';
   if(!a.n){d.innerHTML=h+'<p class="mute">選的日子沒有在這個位置打的牌。</p></div>';return}
   function cell(t,v){return'<div class="dcell"><span>'+t+'</span>'+v+'</div>'}
@@ -169,7 +171,7 @@ function cardMatch(c){
   return F.cm==='any'?true:F.cm==='suited'?suited:!suited}
 function match(h){
   if(sel().indexOf(h.s)<0)return false;
-  if(F.big&&h.pot<100)return false;
+  if(F.big&&h.pot*BBV/RBB<100)return false;
   if(F.res==='w'&&!(h.nb>0))return false;if(F.res==='l'&&!(h.nb<0))return false;
   if(F.err&&!(h.lv==='big'||h.lv==='small'))return false;
   if(F.sd&&!h.sd)return false;if(F.wp&&!h.wp)return false;
@@ -306,7 +308,7 @@ function renderSearch(){
   var chips='<button type="button" class="chip" data-day="all" aria-pressed="'+allSel+'">全部</button>'+DAYS.map(function(d){return'<button type="button" class="chip" data-day="'+d.id+'" aria-pressed="'+(!allSel&&ids.indexOf(d.id)>=0)+'">'+esc(d.label)+'</button>'}).join('');
   var tot=ds.reduce(function(a,d){return{h:a.h+d.hands,n:a.n+d.net}},{h:0,n:0});
   app.innerHTML='<div><h1>小狗撲克復盤</h1><div class="dchips" role="group" aria-label="選日期" style="margin-top:8px">'+chips+'</div>'+
-    '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）</p></div>'+
+    '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/RBB)+' BB）</p></div>'+
     asksHTML(ids)+
     errsHTML(ids)+
     '<section id="coach"><h2>教練總評</h2><p class="sm" style="margin:0 0 8px"><a href="#/coach">看教練頁（你的數據 vs 求解器、漏洞、有沒有進步）→</a></p><div class="noconv">'+coachHTML(ids)+'</div></section>'+

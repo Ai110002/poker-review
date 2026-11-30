@@ -1,7 +1,7 @@
 (function(){
   var dlg=document.getElementById('hv'),box=document.getElementById('hvbody'),cnt=document.getElementById('hvcnt');
   var prev=document.getElementById('hvprev'),next=document.getElementById('hvnext');
-  var cur=-1,unit='bb',BB=0.05;   // 2026-11-29 Ian：「統一用bb數溝通」→ 預設顯示 BB，手動切成 $ 才記住
+  var cur=-1,unit='bb',BB=0.22;   // 2026-11-30 改真實大盲：強制下注 $0.33 ÷ 1.5（同 app.js 的 RBB）   // 2026-11-29 Ian：「統一用bb數溝通」→ 預設顯示 BB，手動切成 $ 才記住
   try{if(localStorage.getItem('unit')==='usd')unit='usd'}catch(_){}
   function conv(root){
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];
