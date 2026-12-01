@@ -191,6 +191,10 @@ ol.acts li .more{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;mar
 /* 12-01 audit：四尺寸每格的「差多少」標籤、13×13 緊鬆切換 */
 .opt small.tier{display:block;font-size:11.5px;grid-row:5;grid-column:1}.opt:has(small.tier),.opts:has(small) .opt:has(small.tier){grid-template-rows:repeat(5,1.5em)}.opt small.tier.ok{color:#1f9d55}.opt small.tier.small{color:#b7791f}.opt small.tier.big{color:#c0392b}
 .rgver{display:flex;gap:4px;margin:4px 0 6px}.rgver button{flex:1;border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;cursor:pointer}.rgver button[aria-pressed=true]{background:var(--fg,#222);color:var(--bg,#fff);border-color:var(--fg,#222)}
+/* 12-01 手機上「差 $x・一樣好」被截成「…」：標籤可換行、最後一列高度自動 */
+.opt small.tier{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:keep-all}
+.opt:has(small.tier),.opts:has(small) .opt:has(small.tier){grid-template-rows:repeat(4,1.5em) auto}
+@media (max-width:620px){.opt small.tier .sep{display:block;height:0;overflow:hidden}}
 
 /* ===== 搜尋頁（單頁應用）專用樣式；單手視窗的樣式在 hand.css，不動 ===== */
 body{margin:0}
