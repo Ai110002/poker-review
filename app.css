@@ -188,6 +188,10 @@ ol.acts li .more{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;mar
 /* 12-01 13×13 點動作篩選 */
 .rgsum button{flex:1;min-width:0;border:0;border-radius:5px;padding:5px 7px;color:#fff;line-height:1.25;text-align:left;cursor:pointer;font:inherit}.rgsum button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px}.rgsum.fx button[aria-pressed=false]{opacity:.4}.rgsum button b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rgsum button i{font-style:normal;font-size:clamp(15px,4.6vw,22px);font-family:var(--mono)}.rgsum button small{display:block;color:#ffffffcc;font-size:11px}.rglist{font-size:13px;margin-top:6px;line-height:1.7;font-family:var(--mono);word-break:break-word}.rglist span{display:inline-block;margin-right:6px}.rglist small{color:var(--mute);font-size:11px}
 
+/* 12-01 audit：四尺寸每格的「差多少」標籤、13×13 緊鬆切換 */
+.opt small.tier{display:block;font-size:11.5px;grid-row:5;grid-column:1}.opt:has(small.tier),.opts:has(small) .opt:has(small.tier){grid-template-rows:repeat(5,1.5em)}.opt small.tier.ok{color:#1f9d55}.opt small.tier.small{color:#b7791f}.opt small.tier.big{color:#c0392b}
+.rgver{display:flex;gap:4px;margin:4px 0 6px}.rgver button{flex:1;border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;cursor:pointer}.rgver button[aria-pressed=true]{background:var(--fg,#222);color:var(--bg,#fff);border-color:var(--fg,#222)}
+
 /* ===== 搜尋頁（單頁應用）專用樣式；單手視窗的樣式在 hand.css，不動 ===== */
 body{margin:0}
 #app{min-height:60vh}

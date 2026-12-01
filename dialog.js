@@ -36,8 +36,20 @@
     for(var a=0;a<4;a++)for(var b=0;b<4;b++){var c1=RK[Math.min(i,j)]+S[a],c2=RK[Math.max(i,j)]+S[b];
       if(i===j&&b<=a)continue;if(i<j&&a!==b)continue;if(i>j&&a===b)continue;if(bd.indexOf(c1)<0&&bd.indexOf(c2)<0)n++}return n}
   function money2(c){return(c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2)}
+  // 12-01：有鬆範圍解（g2）就加「對手緊／對手鬆」切換；每次切換換一個新容器，舊的監聽器一起丟掉
   function drawRange(w){
-    var D=JSON.parse(w.dataset.g),A=D.a,L=D.l,cols=A.map(function(a){return acol(a,A)});
+    var D0=JSON.parse(w.dataset.g),v=[{a:D0.a,l:D0.l,g:D0.g,eq:D0.eq,b:D0.b,h:D0.h}];
+    if(D0.g2)v.push({a:D0.a2,l:D0.l2,g:D0.g2,eq:D0.eq2,b:D0.b,h:D0.h});
+    var top=v.length>1?'<div class="rgver" role="group" aria-label="對手範圍"><button type="button" data-v="0" aria-pressed="true">對手緊（主解）</button><button type="button" data-v="1" aria-pressed="false">對手鬆</button></div>':'';
+    w.innerHTML=top+'<div class="rgin"></div>';
+    function show(i){var old=w.querySelector('.rgin'),box=document.createElement('div');box.className='rgin';old.parentNode.replaceChild(box,old);
+      [].forEach.call(w.querySelectorAll('.rgver button'),function(b){b.setAttribute('aria-pressed',+b.dataset.v===i?'true':'false')});
+      drawOne(box,JSON.parse(JSON.stringify(v[i])));conv(box)}
+    if(top)w.querySelector('.rgver').addEventListener('click',function(ev){var b=ev.target.closest('button[data-v]');if(b)show(+b.dataset.v)});
+    show(0);
+  }
+  function drawOne(w,D){
+    var A=D.a,L=D.l,cols=A.map(function(a){return acol(a,A)});
     var mx=0;D.g.forEach(function(x){if(x[1]>mx)mx=x[1]});if(mx>0&&mx<0.5)D.g.forEach(function(x){x[1]=x[1]/mx});   // 12-01：三人底池權重很小，整張變灰 → 按最大值放大（只影響格子高度，比例不變）
     var cells={},tot=0,ta=A.map(function(){return 0});
     D.g.forEach(function(x){var c=cellOf(x[0]),k=c[0]+','+c[1];(cells[k]=cells[k]||{n:c[2],i:c[0],j:c[1],c:0,s:A.map(function(){return 0}),l:[]});
@@ -45,13 +57,13 @@
     var hc=cellOf(D.h),h=[],fa=-1,curK=null;
     h.push('<div class="rgsum">');A.forEach(function(a,ai){h.push('<button type="button" class="rgact" data-ai="'+ai+'" aria-pressed="false" style="background:'+cols[ai]+'"><b>'+L[ai]+'</b><i>'+(tot?(ta[ai]/tot*100).toFixed(1):'0')+'%</i><small>'+ta[ai].toFixed(1)+' 組</small></button>')});
     h.push('</div><div class="rgbar">');A.forEach(function(a,ai){h.push('<span style="flex:'+ta[ai]+';background:'+cols[ai]+'"></span>')});
-    h.push('</div><div class="rgg"></div><div class="rglist"></div><div class="rgdet" aria-live="polite"></div><div class="rgnote">點上面的動作＝只看哪些牌這樣打（再點一次回到全部）。格子高度＝這種牌還剩多少組合走到這裡，顏色＝各動作比例。黃框是你的牌，點格子看各花色。</div>');
+    h.push('</div><div class="rgg"></div><div class="rglist"></div><div class="rgdet" aria-live="polite"></div><div class="rgnote">點上面的動作＝只看哪些牌這樣打（再點一次回到全部）。格子高度＝這種牌還剩多少組合走到這裡，顏色＝各動作比例。黃框是你的牌，點格子看各花色。'+(D.eq?'<br><b>注意</b>：走到這裡的機率太低（不到 0.1%），每種牌的組合數四捨五入後都是 0，這張格子把每種牌當一樣多來畫，只看顏色（打法），不看高度。':'')+'</div>');
     w.innerHTML=h.join('');
     var gg=w.querySelector('.rgg'),lst=w.querySelector('.rglist');
     function paint(){var o=[];
       for(var i=0;i<13;i++)for(var j=0;j<13;j++){var C=cells[i+','+j],nm=i===j?RK[i]+RK[i]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o';
         var me=(hc[0]===i&&hc[1]===j)?' me':'';
-        if(!C||C.c<0.005){o.push('<button class="rgc no'+me+'" disabled><em>'+nm+'</em></button>');continue}
+        if(!C||C.c<0.005){o.push(C&&me?'<button class="rgc no'+me+(curK===i+','+j?' sel':'')+'" data-k="'+i+','+j+'" aria-label="'+nm+'（你的牌，求解器幾乎不會這樣走到這裡）"><em>'+nm+'</em></button>':'<button class="rgc no'+me+'" disabled><em>'+nm+'</em></button>');continue}
         var pos=possible(i,j,D.b)||1,amt=fa<0?C.c:C.s[fa],ht=Math.min(100,amt/pos*100),f='';
         if(fa<0)A.forEach(function(a,ai){if(C.s[ai]>0)f+='<span style="flex:'+C.s[ai]+';background:'+cols[ai]+'"></span>'});
         else if(C.s[fa]>0)f='<span style="flex:1;background:'+cols[fa]+'"></span>';
@@ -63,6 +75,7 @@
       if(fa<0){lst.innerHTML='';return}
       var arr=Object.keys(cells).map(function(k){return cells[k]}).filter(function(C){return C.s[fa]>=0.0005&&C.s[fa]/C.c>=0.005}).sort(function(a,b){return b.s[fa]-a.s[fa]});
       lst.innerHTML='<b style="color:'+cols[fa]+'">'+L[fa]+'</b> 的牌（佔整個範圍 '+(tot?(ta[fa]/tot*100).toFixed(1):'0')+'%，'+arr.length+' 種）：'+(arr.length?arr.map(function(C){var p=C.s[fa]/C.c*100;return'<span>'+C.n+(p>=95?'':'<small>('+Math.round(p)+'%)</small>')+'</span>'}).join(' '):'沒有')+'<div class="rgnote">括號＝這種牌只有這個比例的時候這樣打；沒括號＝幾乎都這樣打。照「佔的組合數」排序。</div>';
+      conv(lst);   // 12-01：列表是畫完才放進去的，要再換一次單位
     }
     paint();
     w.addEventListener('click',function(ev){var b=ev.target.closest('.rgact');if(!b)return;var ai=+b.dataset.ai;fa=(fa===ai)?-1:ai;paint()});
@@ -71,7 +84,7 @@
       var C=cells[k];if(!C){det.innerHTML='';return}
       det.innerHTML=C.l.map(function(x){var bar=x[2].map(function(p,ai){return'<span style="flex:'+p+';background:'+cols[ai]+'"></span>'}).join('');
         var rows=A.map(function(a,ai){return'<tr><td>'+L[ai]+'</td><td>'+x[2][ai]+'%</td><td>'+(x[3]?money2(x[3][ai]):'')+'</td></tr>'}).join('');
-        return'<div><div class="hb">'+bar+'</div><div class="hd">'+x[0].replace(/([2-9TJQKA])([cdhs])/g,function(_,r,s){return r+{c:'♣',d:'♦',h:'♥',s:'♠'}[s]})+(x[1]<0.99?' <small>（剩 '+Math.round(x[1]*100)+'%）</small>':'')+'</div><table>'+rows+'</table></div>'}).join('');
+        return'<div><div class="hb">'+bar+'</div><div class="hd">'+x[0].replace(/([2-9TJQKA])([cdhs])/g,function(_,r,s){return r+{c:'♣',d:'♦',h:'♥',s:'♠'}[s]})+(x[1]<0.99?' <small>（剩 '+Math.round(x[1]*100)+'%'+(x[1]===0?'：求解器幾乎不會拿這手走到這裡，打法只當參考':'')+'）</small>':'')+'</div><table>'+rows+'</table></div>'}).join('');
       conv(det)}
     w.addEventListener('click',function(ev){var b=ev.target.closest('.rgc[data-k]');if(b)showCell(b.dataset.k,b)});
     var k0=hc[0]+','+hc[1];if(cells[k0])showCell(k0,w.querySelector('[data-k="'+k0+'"]'));
@@ -99,11 +112,14 @@
     D.s.forEach(function(S,si){
       if(si>0){ptRefund(com,st);for(var k in com)collected+=com[k];com={};board+=S.c;collected=S.p;snap(S.n+' '+(S.c?'':''),null,si)}
       S.a.forEach(function(x){
-        var prev=com[x.pos]||0;
+        var prev=com[x.pos]||0,ef='';
+        if(/^(Bet|Raise|All-in)$/.test(x.a)&&x.m!=null){   // 12-01：超過對手最多能跟到的，旁白加「有效 $x」
+          var mx=0;D.pl.forEach(function(p){if(p.pos!==x.pos&&!folded[p.pos])mx=Math.max(mx,(com[p.pos]||0)+st[p.pos])});
+          var cap=Math.min(prev+st[x.pos],mx);if(x.m>cap+0.005)ef='（有效 '+ptM(cap)+'）'}
         if(x.a==='Fold')folded[x.pos]=1;
         else if(x.m!=null){if(x.a==='Call'){com[x.pos]=prev+x.m;st[x.pos]-=x.m}else{com[x.pos]=x.m;st[x.pos]-=x.m-prev}}
         var who=x.pos===D.hero?'你':(D.pl.filter(function(p){return p.pos===x.pos})[0]||{}).lab||x.pos;
-        snap(who+' '+(PTA[x.a]||x.a)+(x.m!=null?' '+ptM(x.m):''),x.pos,si)});
+        snap(who+' '+(PTA[x.a]||x.a)+(x.m!=null?' '+ptM(x.m):'')+ef,x.pos,si)});
     });
     var rf=ptRefund(com,st);if(rf)snap('退回沒人跟的籌碼',rf,D.s.length-1);
     var s2={};D.pl.forEach(function(p){s2[p.pos]=p.st+p.net});
