@@ -185,6 +185,9 @@ ol.acts li .more{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;mar
 .opts,.opts:has(.opt:nth-child(2):last-child),.opts:has(.opt:nth-child(4):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:621px){.opts,.opts:has(.opt:nth-child(2):last-child),.opts:has(.opt:nth-child(4):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}}
 
+/* 12-01 13×13 點動作篩選 */
+.rgsum button{flex:1;min-width:0;border:0;border-radius:5px;padding:5px 7px;color:#fff;line-height:1.25;text-align:left;cursor:pointer;font:inherit}.rgsum button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px}.rgsum.fx button[aria-pressed=false]{opacity:.4}.rgsum button b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rgsum button i{font-style:normal;font-size:clamp(15px,4.6vw,22px);font-family:var(--mono)}.rgsum button small{display:block;color:#ffffffcc;font-size:11px}.rglist{font-size:13px;margin-top:6px;line-height:1.7;font-family:var(--mono);word-break:break-word}.rglist span{display:inline-block;margin-right:6px}.rglist small{color:var(--mute);font-size:11px}
+
 /* ===== 搜尋頁（單頁應用）專用樣式；單手視窗的樣式在 hand.css，不動 ===== */
 body{margin:0}
 #app{min-height:60vh}

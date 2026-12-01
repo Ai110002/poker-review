@@ -38,22 +38,36 @@
   function money2(c){return(c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2)}
   function drawRange(w){
     var D=JSON.parse(w.dataset.g),A=D.a,L=D.l,cols=A.map(function(a){return acol(a,A)});
+    var mx=0;D.g.forEach(function(x){if(x[1]>mx)mx=x[1]});if(mx>0&&mx<0.5)D.g.forEach(function(x){x[1]=x[1]/mx});   // 12-01：三人底池權重很小，整張變灰 → 按最大值放大（只影響格子高度，比例不變）
     var cells={},tot=0,ta=A.map(function(){return 0});
     D.g.forEach(function(x){var c=cellOf(x[0]),k=c[0]+','+c[1];(cells[k]=cells[k]||{n:c[2],i:c[0],j:c[1],c:0,s:A.map(function(){return 0}),l:[]});
       var C=cells[k];C.c+=x[1];x[2].forEach(function(p,ai){C.s[ai]+=x[1]*p/100;ta[ai]+=x[1]*p/100});C.l.push(x);tot+=x[1]});
-    var hc=cellOf(D.h),h=[];
-    h.push('<div class="rgsum">');A.forEach(function(a,ai){h.push('<div style="background:'+cols[ai]+'"><b>'+L[ai]+'</b><i>'+(tot?(ta[ai]/tot*100).toFixed(1):'0')+'%</i><small>'+ta[ai].toFixed(1)+' 組</small></div>')});
-    h.push('</div><div class="rgbar">');A.forEach(function(a,ai){h.push('<span style="flex:'+ta[ai]+';background:'+cols[ai]+'"></span>')});h.push('</div><div class="rgg">');
-    for(var i=0;i<13;i++)for(var j=0;j<13;j++){var C=cells[i+','+j],nm=i===j?RK[i]+RK[i]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o';
-      var me=(hc[0]===i&&hc[1]===j)?' me':'';
-      if(!C||C.c<0.005){h.push('<button class="rgc no'+me+'" disabled><em>'+nm+'</em></button>');continue}
-      var pos=possible(i,j,D.b)||1,ht=Math.min(100,C.c/pos*100),f='';
-      A.forEach(function(a,ai){if(C.s[ai]>0)f+='<span style="flex:'+C.s[ai]+';background:'+cols[ai]+'"></span>'});
-      h.push('<button class="rgc'+me+'" data-k="'+i+','+j+'" aria-label="'+nm+'"><span class="f" style="height:'+ht+'%">'+f+'</span><em>'+nm+'</em></button>')}
-    h.push('</div><div class="rgdet" aria-live="polite"></div><div class="rgnote">格子高度＝這種牌還剩多少組合走到這裡，顏色＝各動作比例。黃框是你的牌，點格子看各花色。</div>');
+    var hc=cellOf(D.h),h=[],fa=-1,curK=null;
+    h.push('<div class="rgsum">');A.forEach(function(a,ai){h.push('<button type="button" class="rgact" data-ai="'+ai+'" aria-pressed="false" style="background:'+cols[ai]+'"><b>'+L[ai]+'</b><i>'+(tot?(ta[ai]/tot*100).toFixed(1):'0')+'%</i><small>'+ta[ai].toFixed(1)+' 組</small></button>')});
+    h.push('</div><div class="rgbar">');A.forEach(function(a,ai){h.push('<span style="flex:'+ta[ai]+';background:'+cols[ai]+'"></span>')});
+    h.push('</div><div class="rgg"></div><div class="rglist"></div><div class="rgdet" aria-live="polite"></div><div class="rgnote">點上面的動作＝只看哪些牌這樣打（再點一次回到全部）。格子高度＝這種牌還剩多少組合走到這裡，顏色＝各動作比例。黃框是你的牌，點格子看各花色。</div>');
     w.innerHTML=h.join('');
+    var gg=w.querySelector('.rgg'),lst=w.querySelector('.rglist');
+    function paint(){var o=[];
+      for(var i=0;i<13;i++)for(var j=0;j<13;j++){var C=cells[i+','+j],nm=i===j?RK[i]+RK[i]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o';
+        var me=(hc[0]===i&&hc[1]===j)?' me':'';
+        if(!C||C.c<0.005){o.push('<button class="rgc no'+me+'" disabled><em>'+nm+'</em></button>');continue}
+        var pos=possible(i,j,D.b)||1,amt=fa<0?C.c:C.s[fa],ht=Math.min(100,amt/pos*100),f='';
+        if(fa<0)A.forEach(function(a,ai){if(C.s[ai]>0)f+='<span style="flex:'+C.s[ai]+';background:'+cols[ai]+'"></span>'});
+        else if(C.s[fa]>0)f='<span style="flex:1;background:'+cols[fa]+'"></span>';
+        var dim=(fa>=0&&C.s[fa]<0.0005)?' no':'',sl=(curK===i+','+j)?' sel':'';
+        o.push('<button class="rgc'+dim+me+sl+'" data-k="'+i+','+j+'" aria-label="'+nm+'"><span class="f" style="height:'+ht+'%">'+f+'</span><em>'+nm+'</em></button>')}
+      gg.innerHTML=o.join('');
+      w.querySelector('.rgsum').classList.toggle('fx',fa>=0);
+      [].forEach.call(w.querySelectorAll('.rgact'),function(b){b.setAttribute('aria-pressed',+b.dataset.ai===fa?'true':'false')});
+      if(fa<0){lst.innerHTML='';return}
+      var arr=Object.keys(cells).map(function(k){return cells[k]}).filter(function(C){return C.s[fa]>=0.0005&&C.s[fa]/C.c>=0.005}).sort(function(a,b){return b.s[fa]-a.s[fa]});
+      lst.innerHTML='<b style="color:'+cols[fa]+'">'+L[fa]+'</b> 的牌（佔整個範圍 '+(tot?(ta[fa]/tot*100).toFixed(1):'0')+'%，'+arr.length+' 種）：'+(arr.length?arr.map(function(C){var p=C.s[fa]/C.c*100;return'<span>'+C.n+(p>=95?'':'<small>('+Math.round(p)+'%)</small>')+'</span>'}).join(' '):'沒有')+'<div class="rgnote">括號＝這種牌只有這個比例的時候這樣打；沒括號＝幾乎都這樣打。照「佔的組合數」排序。</div>';
+    }
+    paint();
+    w.addEventListener('click',function(ev){var b=ev.target.closest('.rgact');if(!b)return;var ai=+b.dataset.ai;fa=(fa===ai)?-1:ai;paint()});
     var det=w.querySelector('.rgdet');
-    function showCell(k,btn){[].forEach.call(w.querySelectorAll('.rgc.sel'),function(x){x.classList.remove('sel')});if(btn)btn.classList.add('sel');
+    function showCell(k,btn){curK=k;[].forEach.call(w.querySelectorAll('.rgc.sel'),function(x){x.classList.remove('sel')});if(btn)btn.classList.add('sel');
       var C=cells[k];if(!C){det.innerHTML='';return}
       det.innerHTML=C.l.map(function(x){var bar=x[2].map(function(p,ai){return'<span style="flex:'+p+';background:'+cols[ai]+'"></span>'}).join('');
         var rows=A.map(function(a,ai){return'<tr><td>'+L[ai]+'</td><td>'+x[2][ai]+'%</td><td>'+(x[3]?money2(x[3][ai]):'')+'</td></tr>'}).join('');
