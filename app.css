@@ -196,6 +196,9 @@ ol.acts li .more{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;mar
 .opt:has(small.tier),.opts:has(small) .opt:has(small.tier){grid-template-rows:repeat(4,1.5em) auto}
 @media (max-width:620px){.opt small.tier .sep{display:block;height:0;overflow:hidden}}
 
+/* 12-03 組合小卡標題花色上色（四色牌，同牌面） */
+.hd .su.h{color:var(--red)}.hd .su.d{color:var(--blue)}.hd .su.c{color:var(--grn)}.hd .su.s{color:var(--fg)}
+
 /* ===== 搜尋頁（單頁應用）專用樣式；單手視窗的樣式在 hand.css，不動 ===== */
 body{margin:0}
 #app{min-height:60vh}

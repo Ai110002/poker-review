@@ -84,7 +84,7 @@
       var C=cells[k];if(!C){det.innerHTML='';return}
       det.innerHTML=C.l.map(function(x){var bar=x[2].map(function(p,ai){return'<span style="flex:'+p+';background:'+cols[ai]+'"></span>'}).join('');
         var rows=A.map(function(a,ai){return'<tr><td>'+L[ai]+'</td><td>'+x[2][ai]+'%</td><td>'+(x[3]?money2(x[3][ai]):'')+'</td></tr>'}).join('');
-        return'<div><div class="hb">'+bar+'</div><div class="hd">'+x[0].replace(/([2-9TJQKA])([cdhs])/g,function(_,r,s){return r+{c:'♣',d:'♦',h:'♥',s:'♠'}[s]})+(x[1]<0.99?' <small>（剩 '+Math.round(x[1]*100)+'%'+(x[1]===0?'：求解器幾乎不會拿這手走到這裡，打法只當參考':'')+'）</small>':'')+'</div><table>'+rows+'</table></div>'}).join('');
+        return'<div><div class="hb">'+bar+'</div><div class="hd">'+x[0].replace(/([2-9TJQKA])([cdhs])/g,function(_,r,s){return'<span class="su '+s+'">'+r+{c:'♣',d:'♦',h:'♥',s:'♠'}[s]+'</span>'})+(x[1]<0.99?' <small>（剩 '+Math.round(x[1]*100)+'%'+(x[1]===0?'：求解器幾乎不會拿這手走到這裡，打法只當參考':'')+'）</small>':'')+'</div><table>'+rows+'</table></div>'}).join('');
       conv(det)}
     w.addEventListener('click',function(ev){var b=ev.target.closest('.rgc[data-k]');if(b)showCell(b.dataset.k,b)});
     var k0=hc[0]+','+hc[1];if(cells[k0])showCell(k0,w.querySelector('[data-k="'+k0+'"]'));
