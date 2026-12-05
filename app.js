@@ -72,15 +72,24 @@ function f1(x){return(x>=0?'+':'−')+Math.abs(x).toFixed(1)}
 function cls(x){return x>0?'p':x<0?'m':''}
 function sel(){return R.d}
 
+/* 2026-12-05：日期變多之後，最近 RECENT 場直接列，更早的照月份收起來 */
+var RECENT=7,olderOpen=false;
+function monthGroups(list){var g=[],by={};list.forEach(function(d){var k=d.id.slice(0,7);if(!by[k]){by[k]={k:k,name:k.slice(0,4)+' 年 '+(+k.slice(5,7))+' 月',days:[]};g.push(by[k])}by[k].days.push(d)});return g}
 /* ---------- 首頁 ---------- */
 function renderHome(){
   document.title='小狗撲克復盤';jump.innerHTML='';$('back').hidden=true;
   var tot=DAYS.reduce(function(a,d){return{h:a.h+d.hands,n:a.n+d.net}},{h:0,n:0});
-  var cards=DAYS.map(function(d){
+  function card(d){
     var errs=d.big+d.small;
     return'<div class="dcard" data-id="'+d.id+'"><a class="dmain" href="'+hashFor(d.id)+'"><div class="dt1"><b>'+esc(d.label)+'</b><span class="dnet '+cls(d.net)+'">'+usd(d.net)+'</span></div>'+
       '<div class="dt2">'+d.hands+' 手・WPT 明顯錯 '+d.lacking+'・求解器抓到 '+errs+' 個錯</div></a>'+
-      '<label class="ck" title="勾選後可一次看多天"><input type="checkbox" data-ck="'+d.id+'" aria-label="選取 '+esc(d.label)+'"></label></div>'}).join('');
+      '<label class="ck" title="勾選後可一次看多天"><input type="checkbox" data-ck="'+d.id+'" aria-label="選取 '+esc(d.label)+'"></label></div>'}
+  var cards=DAYS.slice(0,RECENT).map(card).join('');
+  var older=monthGroups(DAYS.slice(RECENT)).map(function(m){
+    var n=m.days.reduce(function(a,d){return a+d.net},0),h=m.days.reduce(function(a,d){return a+d.hands},0);
+    return'<details class="fold mgrp"><summary><span class="mg1">'+m.name+'</span><span class="mg2">'+m.days.length+' 場・'+h+' 手</span><span class="dnet '+cls(n)+'">'+usd(n)+'</span></summary>'+
+      '<div class="mgbody"><a class="btn ghost sm" href="'+hashFor(dstrOf(DAYS.filter(function(d){return d.id.slice(0,7)===m.k}).map(function(d){return d.id})))+'">看整個月 →</a><div class="dlist">'+m.days.map(card).join('')+'</div></div></details>'}).join('');
+  if(older)cards+='</div><h3 class="mgh">更早的場次</h3><div class="mlist">'+older;
   app.innerHTML='<h1>小狗撲克復盤</h1><p class="mute" style="margin:0">WPT Global 現金桌實戰，每一手都用求解器對照。先選要覆盤哪一天。</p>'+
     '<a class="coachbtn" href="#/coach"><b>教練</b><span>你的數據 vs 求解器、漏洞、有沒有進步</span><i>→</i></a>'+
     '<section><h2>選日期</h2><p class="mute sm">點一天直接進去；想一次看好幾天，勾右邊的框，再按下面的按鈕。</p><div class="dlist">'+cards+'</div></section>'+
@@ -303,7 +312,11 @@ function renderSearch(){
   $('back').hidden=false;
   jump.innerHTML=((DATA.asks||[]).some(function(a){return ids.indexOf(a.s)>=0})?[['asks','疑惑']]:[]).concat([['errs','打錯'],['coach','總評'],['tbsec','牌桌'],['list','手牌'],['info','說明']]).map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
   var allSel=ids.length===DAYS.length;
-  var chips='<button type="button" class="chip" data-day="all" aria-pressed="'+allSel+'">全部</button>'+DAYS.map(function(d){return'<button type="button" class="chip" data-day="'+d.id+'" aria-pressed="'+(!allSel&&ids.indexOf(d.id)>=0)+'">'+esc(d.label)+'</button>'}).join('');
+  function chip(d){return'<button type="button" class="chip" data-day="'+d.id+'" aria-pressed="'+(!allSel&&ids.indexOf(d.id)>=0)+'">'+esc(d.label)+'</button>'}
+  var oldDays=DAYS.slice(RECENT),oldSel=allSel?0:oldDays.filter(function(d){return ids.indexOf(d.id)>=0}).length;
+  var chips='<button type="button" class="chip" data-day="all" aria-pressed="'+allSel+'">全部</button>'+DAYS.slice(0,RECENT).map(chip).join('');
+  if(oldDays.length)chips+='<details class="dmore" id="dmore"'+(olderOpen||oldSel?' open':'')+'><summary class="chip">更早 '+oldDays.length+' 場'+(oldSel?'（選了 '+oldSel+'）':'')+'</summary>'+
+    monthGroups(oldDays).map(function(m){return'<div class="dmrow"><button type="button" class="chip mon" data-month="'+m.k+'">'+m.name+' 整月</button>'+m.days.map(chip).join('')+'</div>'}).join('')+'</details>';
   var tot=ds.reduce(function(a,d){return{h:a.h+d.hands,n:a.n+d.net}},{h:0,n:0});
   app.innerHTML='<div><h1>小狗撲克復盤</h1><div class="dchips" role="group" aria-label="選日期" style="margin-top:8px">'+chips+'</div>'+
     '<p class="sumline">共 <b>'+tot.h+'</b> 手　牌譜加總 <b class="'+cls(tot.n)+'">'+usd(tot.n)+'</b>（'+f1(tot.n/BBV)+' BB）'+(tot.h?'　贏率 <b class="'+cls(tot.n)+'">'+f1(tot.n/0.22/tot.h*100)+' 真BB／100 手</b><small class="mute">（牌譜、未扣抽水）</small>':'')+'</p></div>'+
@@ -470,6 +483,8 @@ document.addEventListener('click',function(ev){
   var t=ev.target;if(!t.closest)return;var b;
   if(app.contains(t)||t.closest('nav')){
     if(b=t.closest('[data-jump]')){var e=$(b.dataset.jump);if(e){if(b.dataset.jump==='info'){var dd=$('infodet');if(dd)dd.open=true}e.scrollIntoView({behavior:'smooth',block:'start'})}return}
+    if(b=t.closest('[data-month]')){olderOpen=true;changeDays(DAYS.filter(function(d){return d.id.slice(0,7)===b.dataset.month}).map(function(d){return d.id}));return}
+    if(t.closest('#dmore>summary')){olderOpen=!$('dmore').open;return}
     if(b=t.closest('[data-day]')){
       var id=b.dataset.day,ids=R.d.slice(),all=ids.length===DAYS.length;
       if(id==='all')ids=DAYS.map(function(d){return d.id});

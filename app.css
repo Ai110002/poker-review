@@ -483,3 +483,19 @@ ol.say{margin:0;padding-left:22px;font-size:16px;font-weight:600}ol.say li{margi
 .ctab.hudt td.sol,.ctab.hudt th:last-child{color:var(--felt);font-weight:700;border-left:1px solid var(--line)}
 .ctab.bdt th.k,.ctab.bdt td.k{width:38%}.ctab.bdt tr.dimrow td{opacity:.5}.ctab.bdt tr.redrow td b{color:var(--bad)}
 .ctab.bdt td.k small .cd{font-size:11px}
+
+/* 2026-12-05：更早的場次照月份收起來 */
+.mgh{font-size:15px;margin:18px 0 8px;color:var(--mute)}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mgrp>summary{display:flex;align-items:baseline;gap:10px}
+.mgrp .mg1{font-weight:700;font-size:17px}.mgrp .mg2{flex:1;font-size:13px;color:var(--mute)}
+.mgrp .dnet{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+.mgbody{padding:10px 0 2px}.mgbody .btn{margin:0 0 10px}
+.dmore{flex-basis:100%}
+.dmore>summary{display:inline-flex;align-items:center;cursor:pointer;list-style:none}
+.dmore>summary::-webkit-details-marker{display:none}
+.dmore>summary::after{content:" ▾"}.dmore[open]>summary::after{content:" ▴"}
+.dmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.dchips .chip.mon{font-weight:700}
+.mgrp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.mgrp>summary{cursor:pointer}
