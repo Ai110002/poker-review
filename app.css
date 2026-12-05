@@ -499,3 +499,13 @@ ol.say{margin:0;padding-left:22px;font-size:16px;font-weight:600}ol.say li{margi
 .dchips .chip.mon{font-weight:700}
 .mgrp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .mgrp>summary{cursor:pointer}
+
+/* 2026-12-06 關卡成績單 */
+.ladt td,.ladt th{white-space:nowrap}
+.ladt td.k{white-space:normal;min-width:11em}
+.ladt small{display:block;color:var(--mute,#777);font-size:12px;font-weight:400}
+.ladr{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:#e7eeea}
+.lad-train .ladr{background:#0f6b4f;color:#fff}.lad-control .ladr{background:#d9d2c3}
+.ladok{color:#17794a}.ladmid{color:#a86a00}.ladbad{color:#b3352b}
+.ladA{background:rgba(15,107,79,.10)}
+.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}

@@ -428,9 +428,23 @@ function coachQuiz(C){
       '<table class="ctab fix q4"><tr><th class="k">選項</th><th class="num">整個範圍</th><th class="num">你這手牌</th><th class="num">比最佳少</th></tr>'+rows+'</table>'+
       '<p>你當時：<b>'+esc(A.did)+'</b>。'+(A.same?'跟求解器差不多。':'求解器偏好 <b>'+esc(A.best)+'</b>，差'+est(A.loss)+'。')+'　'+hlink(q.n,q.s,'看重播 #'+q.n)+'</p></details></div>'}).join('');
   return'<section id="c-quiz"><h2>先答再看</h2><p class="mute sm">'+esc(C.latest.label)+' 你自己的手，優先挑最常遇到的局面。有打對的也有打錯的。</p>'+qs+'</section>'}
+/* 2026-12-06 關卡成績單：練的局面 vs 不練的對照局面（左手擦藥、右手不擦）。每格＝那場錯幾次／碰到幾次（差 ≥1 BB 才算錯） */
+function coachLadder(C){
+  var L=C.ladder;if(!L||!L.rows||!L.rows.length)return'';
+  var S=L.sessions.slice(-10),n0=L.sessions.length-S.length;
+  var RN={train:'練',control:'對照（不練）',review:'已過關・複習'};
+  var head='<tr><th class="k">局面</th><th class="num">開始練前</th><th class="num">開始練後</th>'+S.map(function(s){return'<th class="num">'+esc(s.label)+'</th>'}).join('')+'</tr>';
+  function cellH(x){if(!x.n)return'<td class="num lad0'+(x.after?' ladA':'')+'">·</td>';var c=x.e===0?'ladok':x.e===1?'ladmid':'ladbad';return'<td class="num '+c+(x.after?' ladA':'')+'"><b>'+x.e+'</b>/'+x.n+'</td>'}
+  function agg(a){return a.n?'<b>錯 '+a.rate+'%</b><small>'+a.e+'/'+a.n+' 次</small><small>每百次少賺 '+a.bb100+' BB</small>':'<small>還沒有</small>'}
+  var rows=L.rows.map(function(r){return'<tr class="lad-'+r.role+'"><td class="k"><span class="ladr">'+RN[r.role]+'</span>'+esc(r.name)+(r.start?'<small>開始練 '+esc(r.start.slice(5).replace('-','/'))+(r.passed?'・'+esc(r.passed.slice(5).replace('-','/'))+' 過關':'')+'</small>':'<small>故意不練，只記錄</small>')+'</td><td class="num">'+agg(r.before)+'</td><td class="num">'+(r.start?agg(r.after):'<small>—</small>')+'</td>'+r.per.slice(n0).map(cellH).join('')+'</tr>'}).join('');
+  var T=L.rows.find(function(r){return r.role==='train'}),P=T&&T.pass;
+  var st=P?(P.ok?'<p class="cv"><b>這關過關了</b>：'+esc(P.rule)+'。</p>':'<p class="cv">過關條件：'+esc(P.rule)+'。開始練之後已打 '+P.done+' 場（看最近兩場）。</p>'):'';
+  return'<section id="c-ladder"><h2>關卡成績單</h2>'+st+
+    '<div class="scroll"><table class="ctab ladt">'+head+rows+'</table></div>'+
+    '<p class="mute sm">每格＝那場<b>錯幾次</b>／碰到幾次，差 ≥1 BB 才算錯。綠＝0 錯、黃＝1 錯、紅＝2 錯以上；底色深的是開始練之後的場次。<br>怎麼看有沒有效：「練」那列在開始練之後錯變少，「對照」那列沒變 → 練習有效。兩列一起變好 → 可能只是運氣或對手變弱。<br>只算兩人底池、整手底池 ≤60 BB、求解器可靠、不含多人縮成兩人的近似解。練習題在 <a href="https://claude.ai/artifact/7Yp9i34gmaRKYkEnBbbLdC" target="_blank" rel="noopener">撲克關卡練習</a>。</p></section>'}
 function renderCoach(){
   var C=COACH;document.title='小狗撲克復盤｜教練';$('back').hidden=false;
-  jump.innerHTML=[['c-hud','數據'],['c-say','重點'],['c-trend','進步'],['c-scn','局面'],['c-faced','看人'],['c-leaks','漏洞'],['c-board','牌面'],['c-quiz','考我']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
+  jump.innerHTML=[['c-ladder','關卡'],['c-hud','數據'],['c-say','重點'],['c-trend','進步'],['c-scn','局面'],['c-faced','看人'],['c-leaks','漏洞'],['c-board','牌面'],['c-quiz','考我']].map(function(j){return'<button type="button" data-jump="'+j[0]+'">'+j[1]+'</button>'}).join('');
   var f=C.follow,fo=C.focus;
   var follow=f?'<div class="lcard"><div class="l1"><b>'+esc(f.label)+'</b>'+vtag(f.verdict)+'</div>'+
       '<div class="l2">'+esc(f.from_label)+' 以前：'+f.before.base+' 個翻後決定裡 '+f.before.n+' 次</div>'+
@@ -442,10 +456,10 @@ function renderCoach(){
       (fo.kind==='棄太緊'?'<div class="l2">例外：鬆被動的人下大注，蓋牌多半是對的。要練的是對一般對手、中小尺寸下注別太快蓋。</div>':'')+
       '<div class="l2 mute">下一場會自動回頭看這一項有沒有變。</div></div>':'<p class="mute">資料還不夠選重點。</p>';
   app.innerHTML='<div><h1>教練</h1><p class="mute sm" style="margin:0">'+C.trend.length+' 場、'+C.base_all+' 個翻後決定。對手範圍是估的，數字只看方向。更新：'+esc(C.updated)+'</p></div>'+
-    coachHud(C)+
+    coachLadder(C)+coachHud(C)+
     '<section id="c-say"><h2>重點</h2><ol class="say">'+(C.say||[]).map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ol>'+
     '<div class="prin"><b>兩個原則</b><ul>'+(C.principles||[]).map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul><small>出處：'+esc(C.principles_src||'')+'</small></div>'+
-    '<h3 class="bh">下一場只練一件事</h3>'+focus+'<h3 class="bh">上次的重點</h3>'+follow+
+    '<h3 class="bh">下一場只練一件事</h3><p>看最上面的<button type="button" class="linkbtn" data-jump="c-ladder">關卡成績單</button>「練」那一列。</p>'+
     '<p><a href="'+hashFor(C.latest.id)+'">看 '+esc(C.latest.label)+' 的逐手內容 →</a></p></section>'+
     coachTrend(C)+coachScn(C)+coachFaced(C)+coachLeaks(C)+coachBoard(C)+coachQuiz(C);
   PPH.conv(app)}
