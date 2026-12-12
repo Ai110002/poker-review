@@ -1,17 +1,17 @@
 {
  "totals": {
-  "sessions": 18,
-  "hands": 7100,
-  "sheet_net": 188.3,
-  "lacking": 300,
-  "big": 28,
-  "small": 55,
-  "loss": 27.24,
-  "big_x": 31,
-  "small_x": 30,
-  "loss_x": 26.2,
-  "solved_hands": 964,
-  "decisions": 2518,
+  "sessions": 19,
+  "hands": 7531,
+  "sheet_net": 211.19,
+  "lacking": 315,
+  "big": 30,
+  "small": 60,
+  "loss": 29.54,
+  "big_x": 33,
+  "small_x": 32,
+  "loss_x": 27.76,
+  "solved_hands": 1014,
+  "decisions": 2659,
   "lacking100": 4.2
  },
  "sessions": [
@@ -392,6 +392,27 @@
    "small_x": 0,
    "loss": 0.43,
    "loss_x": 0.4
+  },
+  {
+   "id": "2026-12-12",
+   "label": "12/12",
+   "raw_date": "12.12.2026",
+   "hands": 431,
+   "sheet_net": 22.89,
+   "account_net": 18.66,
+   "note": "",
+   "page": "1212",
+   "lacking": 15,
+   "close": 60,
+   "lacking100": 3.5,
+   "solved_hands": 50,
+   "decisions": 141,
+   "big": 2,
+   "big_x": 2,
+   "small": 5,
+   "small_x": 2,
+   "loss": 2.3,
+   "loss_x": 1.56
   }
  ]
 }
