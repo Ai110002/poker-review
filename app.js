@@ -92,7 +92,7 @@ function renderHome(){
   if(older)cards+='</div><h3 class="mgh">更早的場次</h3><div class="mlist">'+older;
   app.innerHTML='<h1>小狗撲克復盤</h1><p class="mute" style="margin:0">WPT Global 現金桌實戰，每一手都用求解器對照。先選要覆盤哪一天。</p>'+
     '<a class="coachbtn" href="#/coach"><b>教練</b><span>你的數據 vs 求解器、漏洞、有沒有進步</span><i>→</i></a>'+
-    '<section><h2>選日期</h2><p class="mute sm">點一天直接進去；想一次看好幾天，勾右邊的框，再按下面的按鈕。</p><div class="dlist">'+cards+'</div></section>'+
+    '<section><h2>選日期</h2><p class="mute sm">點一天直接進去；想一次看好幾天，勾右邊的框，再按下面的按鈕。</p><button type="button" class="btn ghost sm" id="ckall">全選（含更早的場次）</button><div class="dlist">'+cards+'</div></section>'+
     '<a class="btn" href="'+hashFor('all')+'">看全部日期（'+DAYS.length+' 天・'+tot.h+' 手）</a>'+
     '<div class="pickbar" id="pickbar" hidden><a class="btn" id="pickgo" href="#">看選的日期</a><button type="button" class="btn ghost" id="evgo">看線圖</button></div>'+
     '<p class="mute sm">求解器對手範圍是估的，三人底池與 3bet 底池只看方向。對手暱稱一律換成代號。手牌紀錄與求解僅供學習。</p>';
@@ -100,6 +100,7 @@ function renderHome(){
 function updatePick(){
   var ids=[].map.call(app.querySelectorAll('input[data-ck]:checked'),function(i){return i.dataset.ck});
   [].forEach.call(app.querySelectorAll('.dcard'),function(c){c.classList.toggle('on',ids.indexOf(c.dataset.id)>=0)});
+  var all=app.querySelectorAll('input[data-ck]'),ca=$('ckall');if(ca)ca.textContent=(all.length&&ids.length===all.length)?'取消全選':'全選（含更早的場次）';
   var pb=$('pickbar');if(!pb)return;pb.hidden=!ids.length;
   if(ids.length){var g=$('pickgo');g.href=hashFor(dstrOf(ids));g.textContent='看選的 '+ids.length+' 天 →'}}
 
@@ -530,6 +531,7 @@ document.addEventListener('click',function(ev){
     if(b=t.closest('[data-seat]')){var k2=b.dataset.seat;seatSel=seatSel===k2?null:k2;drawTable();if(seatSel)$('tdetail').scrollIntoView({behavior:'smooth',block:'nearest'});return}
   }
   if(b=t.closest('input[data-ck]')){updatePick();return}
+  if(t.closest('#ckall')){var al=app.querySelectorAll('input[data-ck]'),on=[].some.call(al,function(i){return!i.checked});[].forEach.call(al,function(i){i.checked=on});updatePick();return}
   if(t.closest('#evgo')){showEV([].map.call(app.querySelectorAll('input[data-ck]:checked'),function(i){return i.dataset.ck}));return}
   if(t.closest('#evclose')||t.id==='evwrap'){closeEV();return}
 });
