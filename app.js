@@ -152,7 +152,7 @@ function drawTable(){
   if(!a.n){d.innerHTML=h+'<p class="mute">選的日子沒有在這個位置打的牌。</p></div>';return}
   function cell(t,v){return'<div class="dcell"><span>'+t+'</span>'+v+'</div>'}
   h+='<div class="dgrid">'+cell('輸贏（BB）','<b class="'+cls(bb)+'">'+f1(bb)+' BB</b>')+cell('輸贏（美元）','<b class="'+cls(a.net)+'">'+usd(a.net)+'</b>')+
-   cell('bb/100（每百手贏幾個大盲）','<b class="'+cls(bb)+'">'+f1(bb/a.n*100)+'</b>')+
+   cell('bb/100（每百手贏幾個大盲）','<b class="'+cls(bb)+'">'+f1(bb/a.n*100)+' BB</b><small>每 100 手（切「真BB」會換算）</small>')+
    cell('VPIP（主動入池）','<b>'+pct(a.v,a.n)+'%</b><small>'+a.v+' / '+a.n+' 手</small>')+
    cell('PFR（翻前加注）','<b>'+pct(a.p,a.n)+'%</b><small>'+a.p+' / '+a.n+' 手</small>')+
    cell('3bet%','<b>'+(a.o3?pct(a.b3,a.o3)+'%':'—')+'</b><small>'+(a.o3?a.b3+' / '+a.o3+' 次有機會':'這位置沒有機會')+'</small>')+
