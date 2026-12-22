@@ -542,7 +542,12 @@ function showEV(ids){
   (EVD?Promise.resolve():jget('ev.json').then(function(d){EVD=d})).then(function(){
     ids=ids.slice().sort();var rows=[];ids.forEach(function(id){(EVD[id]||[]).forEach(function(r){rows.push(r)})});
     var a=[0],e=[0],kk=[0],sa=0,se=0,sk=0;rows.forEach(function(r){sa+=r[0];se+=r[1];sk+=r[0]-(r.length>2?r[2]:0);a.push(sa);e.push(se);kk.push(sk)});var rk=sa-sk;
-    var W=640,H=340,L=60,Rm=12,T=14,B=34,lo=Math.min.apply(null,a.concat(e,kk,[0])),hi=Math.max.apply(null,a.concat(e,kk,[0]));
+    /* 12-22 Ian「設置框框可以勾選 可以自行勾選要的線」：每條線一個勾選框，Y 軸照勾的線重算；勾選記在這台瀏覽器 */
+    var SER=[['a','evgn','g'],['e','evr','r'],['k','evbl','b']],DAT={a:a,e:e,k:kk},vis={a:1,e:1,k:1};
+    try{var sv=JSON.parse(localStorage.getItem('pp_evl')||'null');if(sv&&(sv.a||sv.e||sv.k))vis=sv}catch(_){}
+    function svgFor(){
+    var on=SER.filter(function(x){return vis[x[0]]}),all=[0];on.forEach(function(x){all=all.concat(DAT[x[0]])});
+    var W=640,H=340,L=60,Rm=12,T=14,B=34,lo=Math.min.apply(null,all),hi=Math.max.apply(null,all);
     if(hi-lo<1){hi+=1}var pad=(hi-lo)*0.06;lo-=pad;hi+=pad;var n=Math.max(1,a.length-1);
     function X(i){return L+(W-L-Rm)*i/n}function Y(v){return T+(H-T-B)*(hi-v)/(hi-lo)}
     function path(v){return v.map(function(y,i){return(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)}).join('')}
@@ -550,18 +555,24 @@ function showEV(ids){
     var grid='';for(var g=Math.ceil(lo/step)*step;g<=hi;g+=step){grid+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" class="'+(Math.abs(g)<1e-9?'ev0':'evg')+'"/><text x="'+(L-6)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+(g<0?'−':'')+'$'+Math.abs(Math.round(g))+'</text>'}
     var xt='',xs=Math.pow(10,Math.floor(Math.log10(n/4)));[1,2,5,10].some(function(m){if(n/(xs*m)<=6){xs*=m;return true}});
     for(var k=0;k<=n;k+=xs)xt+='<text x="'+X(k)+'" y="'+(H-B+18)+'" text-anchor="middle">'+k+'</text>';
+    return '<svg class="evsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="累計輸贏線圖">'+grid+xt+
+      '<text x="'+((L+W-Rm)/2)+'" y="'+(H-2)+'" text-anchor="middle">手數</text>'+
+      on.slice().reverse().map(function(x){return'<path d="'+path(DAT[x[0]])+'" class="'+x[1]+'"/>'}).join('')+'</svg>'}
+    function ck(k,c,t,v){return'<label class="evck"><input type="checkbox" data-evl="'+k+'"'+(vis[k]?' checked':'')+'><i class="evk '+c+'"></i>'+t+' <b class="'+cls(v)+'">'+usd(v)+'</b></label>'}
     var luck=sa-se;
     var lab=ids.map(function(id){return dayBy[id]?dayBy[id].label:id}).join('、');
     var adj=rows.filter(function(r){return r.length>3});
     var w=document.createElement('div');w.id='evwrap';w.className='evwrap';
     w.innerHTML='<div class="evbox" role="dialog" aria-modal="true" aria-label="線圖"><div class="evhd"><b>線圖・'+esc(lab)+'</b><button type="button" id="evclose" class="evx" aria-label="關閉">✕</button></div>'+
-      '<div class="evleg"><span><i class="evk g"></i>實際輸贏 <b class="'+cls(sa)+'">'+usd(sa)+'</b></span><span><i class="evk r"></i>全下期望值 <b class="'+cls(se)+'">'+usd(se)+'</b></span><span><i class="evk b"></i>扣水後（估） <b class="'+cls(sk)+'">'+usd(sk)+'</b></span></div>'+
-      '<svg class="evsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="累計輸贏線圖">'+grid+xt+
-      '<text x="'+((L+W-Rm)/2)+'" y="'+(H-2)+'" text-anchor="middle">手數</text>'+
-      '<path d="'+path(e)+'" class="evr"/><path d="'+path(a)+'" class="evgn"/><path d="'+path(kk)+'" class="evbl"/></svg>'+
+      '<div class="evleg" role="group" aria-label="要顯示的線">'+ck('a','g','實際輸贏',sa)+ck('e','r','全下期望值',se)+ck('k','b','扣水後（估）',sk)+'</div>'+
+      '<div id="evplot">'+svgFor()+'</div>'+
       '<p class="sm">'+(luck>=0?'實際比期望值多 <b class="p">'+usd(luck,false)+'</b>：全下時運氣比平均好。':'實際比期望值少 <b class="m">'+usd(-luck,false)+'</b>：全下時運氣比平均差，這段是跑輸，不是打錯。')+'</p>'+
       '<p class="sm">抽水估計吃掉 <b class="m">'+usd(rk,false)+'</b>（藍線）。估法：你贏、有看到翻牌的底池，抽最終底池 4%、上限 $0.30；用 12-12、12-14 實測校正，誤差約 ±5%。</p>'+'<p class="mute sm">綠線、紅線是抽水前的數字。全下期望值＝牌還沒發完就全下、攤牌看得到對手的牌時，用勝率乘底池算「應該贏多少」；其他手跟實際一樣。'+
       (adj.length?'這段有 '+adj.length+' 手全下：'+adj.map(function(r){return'#'+r[3]+' '+usd(r[0])+'→'+usd(r[1])}).join('、'):'這段沒有全下的手。')+'</p></div>';
+    w.addEventListener('change',function(ev){var t=ev.target;if(!t.dataset||!t.dataset.evl)return;
+      vis[t.dataset.evl]=t.checked?1:0;if(!vis.a&&!vis.e&&!vis.k){vis[t.dataset.evl]=1;t.checked=true;return}   /* 至少留一條 */
+      try{localStorage.setItem('pp_evl',JSON.stringify(vis))}catch(_){}
+      $('evplot').innerHTML=svgFor()});
     document.body.appendChild(w);document.body.style.overflow='hidden';$('evclose').focus()})}
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('evwrap'))closeEV()});
 document.addEventListener('toggle',function(ev){

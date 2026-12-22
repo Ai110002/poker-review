@@ -512,3 +512,6 @@ ol.say{margin:0;padding-left:22px;font-size:16px;font-weight:600}ol.say li{margi
 #ckall{margin:0 0 10px}
 .evk.b{background:#2563eb}
 .evsvg .evbl{fill:none;stroke:#2563eb;stroke-width:2.2;stroke-linejoin:round}
+
+.evck{display:inline-flex;align-items:center;gap:2px;cursor:pointer;user-select:none;padding:4px 2px;min-height:32px}
+.evck input{width:18px;height:18px;margin:0 6px 0 0;accent-color:var(--fg);cursor:pointer}
