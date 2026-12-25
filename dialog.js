@@ -6,6 +6,8 @@
   var RBB=0.22,UL={usd:'$',bb:'BB',rbb:'真BB'},UN={usd:'bb',bb:'rbb',rbb:'usd'};
   try{var su=localStorage.getItem('unit');if(su==='usd'||su==='rbb')unit=su}catch(_){}
   function r1(v){return Math.round(v*10)/10}
+  // 12-24：混打 0.05/0.10 → 單手的 $ 換 BB 要除以那手的大盲倍率（data-k，沒有＝1）；場次合計仍以 $0.05 為 1 BB
+  function kOf(n){var p=n.parentNode;if(!p||!p.closest)return 1;var a=p.closest('[data-k]');if(a)return +a.dataset.k||1;var b=p.closest('#hvbody'),m=b&&b.querySelector('[data-k]');return m?(+m.dataset.k||1):1}
   function conv(root){
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];
     while(n=w.nextNode()){if(!n.parentNode||/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))continue;
@@ -21,7 +23,7 @@
       var o=n.__o;
       if(n.__b){var x=parseFloat(o.replace('−','-'));var y=r1(Math.abs(x)*BB/RBB);n.nodeValue=unit==='rbb'?((x<0?'−':x>0&&/^\s*\+/.test(o)?'+':'')+y):o;n.__b.textContent=unit==='rbb'?'真BB':'BB';return}
       if(unit==='usd'||(n.__nc&&unit!=='rbb')){n.nodeValue=o;return}
-      var d=unit==='rbb'?RBB:BB,lab=unit==='rbb'?' 真BB':' BB';
+      var d=(unit==='rbb'?RBB:BB)*kOf(n),lab=unit==='rbb'?' 真BB':' BB';
       if(!n.__nc)o=o.replace(/\$(\d+(?:\.\d+)?)/g,function(_,x){return r1(parseFloat(x)/d)+lab});
       if(unit==='rbb')o=o.replace(/(\d+(?:\.\d+)?) BB\b/g,function(_,x){return r1(parseFloat(x)*BB/RBB)+' 真BB'});
       n.nodeValue=o;

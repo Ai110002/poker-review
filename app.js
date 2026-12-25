@@ -179,7 +179,7 @@ function cardMatch(c){
   return F.cm==='any'?true:F.cm==='suited'?suited:!suited}
 function match(h){
   if(sel().indexOf(h.s)<0)return false;
-  if(F.big&&h.pot<100)return false;
+  if(F.big&&h.pot/(h.k||1)<100)return false;
   if(F.res==='w'&&!(h.nb>0))return false;if(F.res==='l'&&!(h.nb<0))return false;
   if(F.err&&!(h.lv==='big'||h.lv==='small'))return false;
   if(F.sd&&!h.sd)return false;if(F.wp&&!h.wp)return false;
@@ -193,7 +193,7 @@ function compute(){
   RES.sort(function(a,b){var d=(a[k]-b[k])*F.dir;return d||(a.n-b.n)})}
 function rowHTML(h){
   var dl=dayBy[h.s]?dayBy[h.s].label:'';
-  return'<a class="hr" href="'+base()+hashFor(R.dstr,h.n)+'" data-h="'+h.n+'"><span class="no">#'+h.n+'</span><span class="dt">'+esc(dl)+'</span>'+
+  return'<a class="hr" href="'+base()+hashFor(R.dstr,h.n)+'" data-h="'+h.n+'"'+(h.k?' data-k="'+h.k+'"':'')+'><span class="no">#'+h.n+'</span><span class="dt">'+esc(dl)+'</span>'+
     '<span class="who"><span class="ps1">'+POSN[h.p]+'</span>'+cardsHTML(h.c)+'</span>'+
     '<span class="sub">'+(h.f?'<span class="bd">'+cardsHTML(h.f)+'</span>':'<span class="bd mute">沒看翻牌</span>')+
     '<span class="tagz">'+h.tg.map(function(t){return'<span class="pill '+t[0]+'">'+esc(t[1])+'</span>'}).join('')+'</span></span>'+
