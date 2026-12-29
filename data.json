@@ -10,8 +10,8 @@
   "big_x": 52,
   "small_x": 66,
   "loss_x": 41.8,
-  "solved_hands": 2123,
-  "decisions": 5573,
+  "solved_hands": 2122,
+  "decisions": 5570,
   "lacking100": 4.3
  },
  "sessions": [
@@ -657,8 +657,8 @@
    "lacking": 50,
    "close": 165,
    "lacking100": 3.9,
-   "solved_hands": 150,
-   "decisions": 388,
+   "solved_hands": 149,
+   "decisions": 385,
    "big": 5,
    "big_x": 0,
    "small": 8,
